@@ -116,19 +116,46 @@
 
         /* Legenda: gruppi apribili, ogni tipo si accende e si spegne */
         .group { position: relative; border-bottom: 1px solid var(--rule); }
-        .group summary { padding: 9px 70px 9px 0; font-weight: 600; cursor: pointer; }
-        .group ul, .tag-guide { list-style: none; margin: 0; padding: 0 0 8px; }
-        .group label { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+        .group summary { padding: 9px 104px 9px 0; font-weight: 600; cursor: pointer; }
+        .group ul { list-style: none; margin: 0; padding: 0 0 8px; }
+        .group li { display: flex; align-items: center; }
+        .group label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 36px; }
         .group label .name { flex: 1; min-width: 0; }
         .group label .sign { width: 28px; }
-        .group .all { position: absolute; top: 11px; right: 0; }
+        .group .all { position: absolute; top: 11px; right: 34px; }
+        .info { width: 34px; height: 36px; margin-left: 0; border: 0; background: none; color: var(--muted); }
         .count { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
-        .group summary .count { position: absolute; top: 9px; right: 28px; font-weight: 400; }
+        .group summary .count { position: absolute; top: 9px; right: 62px; font-weight: 400; }
 
-        .tag-guide { margin-top: 8px; font-size: 14px; }
-        .tag-guide li { display: flex; gap: 12px; padding: 7px 0; }
-        .tag-guide .sign { width: 44px; flex: none; align-self: flex-start; }
-        .tag-guide div { min-width: 0; }
+        /* Il più vicino */
+        #nearest-form { display: flex; gap: 6px; margin-top: 6px; }
+        #nearest-form select { flex: 1; min-width: 0; height: 40px; }
+        .wide-btn { width: auto; padding: 0 12px; font-weight: 600; }
+        #nearest:empty { display: none; }
+        #nearest { margin-top: 8px; border-bottom: 1px solid var(--rule); }
+        .nearest-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .nearest-head p { margin: 7px 0; font-size: 14px; color: var(--muted); }
+        .nearest-head button { height: 34px; border: 0; background: none; }
+        #nearest ul { list-style: none; margin: 0; padding: 0 0 6px; }
+        .result { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; min-height: 40px; padding: 4px 0; border: 0; background: none; text-align: left; }
+        .result .sign { width: 28px; flex: none; }
+        .result .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .link { display: inline; width: auto; height: auto; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
+
+        /* Guida ai simboli */
+        #guide { width: 460px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 0 16px 16px; overflow-y: auto; border: 0; border-radius: 8px; background: var(--bg); color: var(--text); }
+        #guide::backdrop { background: rgb(0 0 0 / .5); }
+        .guide-head { position: sticky; top: 0; z-index: 1; display: flex; gap: 6px; margin: 0 -16px; padding: 12px 16px; background: var(--bg); }
+        .guide-head select { flex: 1; min-width: 0; height: 40px; }
+        .guide-title { display: flex; align-items: center; gap: 14px; }
+        .guide-title .sign { width: 64px; flex: none; }
+        #guide h2 { margin: 0; font-size: 21px; line-height: 1.2; }
+        #guide h3 { margin: 16px 0 2px; font-size: 15px; }
+        #guide p { margin: 10px 0 0; }
+        #guide h3 + p { margin: 0; }
+        #guide figure { margin: 14px 0 0; }
+        #guide figure img { display: block; max-width: 100%; max-height: 260px; border-radius: 4px; }
+        #guide figcaption { margin-top: 4px; font-size: 13px; }
         code { font: 600 13px/1.4 Overpass, 'Segoe UI', Arial, sans-serif; overflow-wrap: anywhere; }
 
         /* Cartelli */
@@ -174,6 +201,7 @@
             .title-sign { margin: 0 0 8px; padding: 7px 12px 4px; }
             h1 { font-size: 19px; }
             .title-sign p { display: none; }
+            #nearest ul { max-height: 126px; padding-right: 14px; overflow-y: auto; }
             #status-text { margin-top: 6px; padding-right: 130px; }
             #details > summary { display: block; position: absolute; right: 12px; bottom: 0; padding: 10px 0; color: var(--link); font-size: 14px; font-weight: 600; cursor: pointer; }
             .details-body { position: absolute; top: 100%; left: 0; right: 0; max-height: 65vh; max-height: 65dvh; padding: 0 12px 16px; overflow-y: auto; background: var(--bg); border-bottom: 1px solid var(--rule); }
@@ -201,12 +229,18 @@
                 <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg>
             </button>
         </form>
+        <form id="nearest-form">
+            <select id="nearest-type" data-i18n-label="nearestType"></select>
+            <button class="wide-btn" data-i18n="nearestBtn"></button>
+        </form>
+        <div id="nearest" aria-live="polite"></div>
         <p id="status-text" aria-live="polite"></p>
 
         <details id="details" open>
             <summary data-i18n="legendAndOptions"></summary>
             <div class="details-body">
                 <h2 data-i18n="legend"></h2>
+                <p class="note"><button type="button" class="link" data-guide="waiting" data-i18n="guide"></button></p>
                 <div id="legend"></div>
                 <p class="note" style="margin-top:10px" data-i18n="disclaimer"></p>
 
@@ -227,10 +261,7 @@
                 </label>
                 <label class="option"><span data-i18n="darkPanel"></span> <input type="checkbox" id="theme-toggle"></label>
 
-                <h2 data-i18n="guideTitle"></h2>
-                <p class="note" data-i18n="guideIntro"></p>
-                <ul id="tag-guide" class="tag-guide"></ul>
-                <p class="note"><span data-i18n="source"></span>
+                <p class="note" style="margin-top:14px"><span data-i18n="source"></span>
                     <a href="https://wiki.openstreetmap.org/wiki/Proposal:Civil_Protection_Areas" target="_blank" rel="noopener" data-i18n="proposal"></a>,
                     <a href="https://wiki.openstreetmap.org/wiki/Emergency_facilities_and_amenities" target="_blank" rel="noopener" data-i18n="wikiPage"></a></p>
             </div>
@@ -238,6 +269,14 @@
     </div>
 
     <div id="map"></div>
+
+    <dialog id="guide" aria-labelledby="guide-name">
+        <div class="guide-head">
+            <select id="guide-type" data-i18n-label="guide"></select>
+            <button type="button" id="guide-close" data-i18n-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div id="guide-body"></div>
+    </dialog>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script>
@@ -265,8 +304,22 @@
                 darkPanel: "Pannello scuro",
                 zoomInLabel: "Ingrandisci",
                 zoomOutLabel: "Riduci",
-                guideTitle: "Quale tag usare",
-                guideIntro: "Il tag va sul parco, parcheggio o campo che esiste già, senza disegnare un'area nuova. La stessa area può avere più funzioni. Il cartello si mappa a parte, come punto: man_made=sign più lo stesso tag.",
+                nearestType: "Che cosa cerchi",
+                nearestBtn: "Più vicino a me",
+                nearestSearching: "Cerco i più vicini…",
+                nearestFound: "Più vicini a te, in linea d'aria",
+                nearestFromCenter: "Posizione non disponibile. Più vicini al centro della mappa, in linea d'aria",
+                nearestNone: "Nessuno su OpenStreetMap entro {km} km",
+                nearestError: "OpenStreetMap non risponde, riprova tra poco",
+                restricted: "accesso limitato",
+                close: "Chiudi",
+                guide: "Guida ai simboli",
+                more: "Scopri di più",
+                goodToKnow: "Da sapere",
+                howToMap: "Come mapparlo",
+                alsoAdd: "Se li conosci, aggiungi anche:",
+                photo: "Foto dalla wiki di OpenStreetMap",
+                areaMapping: "Il tag va sul parco, parcheggio o campo che esiste già, senza disegnare un'area nuova. La stessa area può avere più funzioni. Il cartello si mappa a parte, come punto: man_made=sign più lo stesso tag.",
                 source: "Fonte:",
                 proposal: "proposta Civil Protection Areas",
                 wikiPage: "wiki OSM sulle emergenze",
@@ -302,49 +355,49 @@
                     other: "Altro"
                 },
                 types: {
-                    waiting: ["Area di attesa", "Dove la popolazione del quartiere si raduna dopo l'evacuazione e aspetta istruzioni. È scelta prima, nel piano di protezione civile. Non sono garantiti acqua o viveri."],
-                    assembly: ["Punto di raccolta", "Dove ritrovarsi uscendo da un singolo edificio o complesso, per esempio una scuola o un'azienda."],
-                    help: ["Punto di aiuto", "Dove andare a chiedere informazioni, chiamare i soccorsi o ricevere assistenza durante un disastro. Funziona solo quando viene attivato."],
-                    camp: ["Area di ricovero", "Spazio all'aperto dove montare tende o container per ospitare gli sfollati."],
-                    shelter: ["Edificio di accoglienza", "Scuola, palestra o altro edificio che in emergenza ospita gli sfollati."],
-                    staging: ["Area di ammassamento", "Dove si radunano i soccorritori con mezzi e materiali. Non è un posto dove andare a chiedere aiuto."],
-                    logistic: ["Accesso logistico", "Strada o ingresso riservato ai mezzi di soccorso in emergenza."],
-                    hospital: ["Ospedale"],
-                    ambulance: ["Postazione ambulanze"],
-                    aed: ["Defibrillatore"],
-                    landing: ["Atterraggio elicotteri", "Area piana scelta per far atterrare un elicottero in emergenza."],
-                    er: ["Ingresso del pronto soccorso"],
-                    firestation: ["Vigili del fuoco"],
-                    ladder: ["Area per autoscala", "Spazio da lasciare libero per i mezzi dei vigili del fuoco."],
-                    inlet: ["Attacco autopompa", "Da qui i vigili del fuoco pompano acqua nell'impianto dell'edificio."],
-                    alarm: ["Allarme antincendio"],
-                    extinguisher: ["Estintore"],
-                    flapper: ["Flabello antincendio", "Attrezzo per battere piccoli incendi di erba e brughiera."],
-                    hose: ["Manichetta antincendio"],
-                    hydrant: ["Idrante"],
-                    firepoint: ["Postazione antincendio", "Pannello con estintori e attrezzi."],
-                    sand: ["Sabbia antincendio"],
-                    tank: ["Serbatoio antincendio"],
-                    pond: ["Bacino antincendio"],
-                    suction: ["Punto di aspirazione", "Dove i vigili del fuoco prelevano acqua da un fiume o un lago."],
-                    fireequip: ["Attrezzatura antincendio", "Container o rimorchio con il materiale per gli incendi boschivi."],
-                    lookout: ["Torretta di avvistamento"],
-                    lifeguard: ["Bagnino"],
-                    ring: ["Salvagente"],
-                    throwbag: ["Sacca da lancio", "Corda da lanciare a chi è in difficoltà in acqua."],
-                    buoy: ["Boa di salvataggio"],
-                    airrescue: ["Elisoccorso"],
-                    disaster: ["Base di protezione civile"],
-                    mountain: ["Soccorso alpino"],
-                    waterrescue: ["Soccorso in acqua"],
-                    rescuestation: ["Stazione di soccorso"],
-                    access: ["Punto di soccorso numerato", "Se chiedi aiuto, comunica il numero scritto sul cartello: i soccorsi sapranno dove sei."],
-                    kit: ["Cassetta di primo soccorso"],
-                    stretcher: ["Cassa con barella", "Barella e materiale di primo soccorso in montagna o in zone isolate."],
-                    phone: ["Telefono di emergenza"],
-                    siren: ["Sirena di allarme"],
-                    shower: ["Doccia di emergenza"],
-                    water: ["Acqua potabile di emergenza"]
+                    waiting: ["Area di attesa", "Dove la popolazione del quartiere si raduna dopo l'evacuazione e aspetta istruzioni. È scelta prima, nel piano di protezione civile. Non sono garantiti acqua o viveri.", "Scopri oggi qual è la tua e come arrivarci a piedi. In Italia il cartello è di solito verde."],
+                    assembly: ["Punto di raccolta", "Dove ritrovarsi uscendo da un singolo edificio o complesso, per esempio una scuola o un'azienda.", "Resta lì finché non hanno contato i presenti: se te ne vai, qualcuno potrebbe rientrare a cercarti."],
+                    help: ["Punto di aiuto", "Dove andare a chiedere informazioni, chiamare i soccorsi o ricevere assistenza durante un disastro. Funziona solo quando viene attivato.", "È comune in Svizzera e Germania. Serve soprattutto se i telefoni non funzionano o manca la corrente a lungo."],
+                    camp: ["Area di ricovero", "Spazio all'aperto dove montare tende o container per ospitare gli sfollati.", "Di solito è un campo sportivo o un parcheggio, e viene allestita solo se serve. Prima si va nell'area di attesa."],
+                    shelter: ["Edificio di accoglienza", "Scuola, palestra o altro edificio che in emergenza ospita gli sfollati.", "Apre solo se le autorità lo decidono: prima di andarci controlla gli avvisi del Comune."],
+                    staging: ["Area di ammassamento", "Dove si radunano i soccorritori con mezzi e materiali. Non è un posto dove andare a chiedere aiuto.", "In emergenza lasciala libera e non parcheggiarci."],
+                    logistic: ["Accesso logistico", "Strada o ingresso riservato ai mezzi di soccorso in emergenza.", "Non bloccarlo e non usarlo per evacuare."],
+                    hospital: ["Ospedale", "Cura i pazienti ricoverati. Non tutti hanno il pronto soccorso.", "Per un'urgenza grave chiama i soccorsi invece di andarci da solo: sanno quale ospedale è adatto."],
+                    ambulance: ["Postazione ambulanze", "Da qui partono le ambulanze. Non è un ambulatorio.", "Per avere un'ambulanza chiama il numero di emergenza: in sede potrebbe non esserci nessuno."],
+                    aed: ["Defibrillatore", "Può far ripartire il cuore durante un arresto cardiaco. Guida a voce chi lo usa e dà la scossa solo se serve.", "Se una persona non risponde e non respira normalmente, chiama i soccorsi, inizia il massaggio cardiaco e manda qualcuno a prenderlo."],
+                    landing: ["Atterraggio elicotteri", "Area piana scelta per far atterrare un elicottero in emergenza.", "Quando arriva l'elicottero stai lontano e tieni fermi gli oggetti leggeri. Avvicinati solo se te lo dice l'equipaggio."],
+                    er: ["Ingresso del pronto soccorso", "La porta da cui si entra al pronto soccorso, spesso diversa dall'ingresso principale dell'ospedale.", "Non lasciare l'auto davanti: è il passaggio delle ambulanze."],
+                    firestation: ["Vigili del fuoco", "La sede da cui partono i mezzi dei vigili del fuoco.", "Per un incendio chiama il numero di emergenza, e tieni libera l'uscita dei mezzi."],
+                    ladder: ["Area per autoscala", "Spazio da lasciare libero per i mezzi dei vigili del fuoco.", "Un'auto parcheggiata qui può impedire di raggiungere chi è ai piani alti."],
+                    inlet: ["Attacco autopompa", "Da qui i vigili del fuoco pompano acqua nell'impianto dell'edificio.", "Lo usano solo i vigili del fuoco. Non coprirlo e non parcheggiarci davanti."],
+                    alarm: ["Allarme antincendio", "Pulsante o cassetta in strada per avvisare i vigili del fuoco.", "Usalo solo per un incendio vero. Se puoi, telefona anche ai soccorsi e spiega dove brucia."],
+                    extinguisher: ["Estintore", "Spegne un incendio appena nato. Dura pochi secondi.", "Usalo solo su un fuoco piccolo e con una via di fuga alle spalle, puntando alla base delle fiamme. Altrimenti esci e chiama i soccorsi."],
+                    flapper: ["Flabello antincendio", "Attrezzo per battere piccoli incendi di erba e brughiera.", "Va bene solo su fiamme basse. Se il fuoco cresce o cambia il vento, allontanati e chiama i soccorsi."],
+                    hose: ["Manichetta antincendio", "Tubo collegato all'acqua per spegnere un incendio, spesso dentro una cassetta a muro.", "Non usare l'acqua su olio in fiamme o impianti elettrici sotto tensione."],
+                    hydrant: ["Idrante", "Presa d'acqua per i vigili del fuoco. Può essere una colonnina, un attacco a muro o un tombino.", "Non parcheggiarci davanti o sopra."],
+                    firepoint: ["Postazione antincendio", "Pannello con estintori e attrezzi.", "Gli attrezzi servono per i primi minuti: chiama comunque i soccorsi."],
+                    sand: ["Sabbia antincendio", "Contenitore di sabbia per coprire piccoli fuochi o liquidi versati.", "La sabbia soffoca le fiamme basse. Non basta per un incendio già esteso."],
+                    tank: ["Serbatoio antincendio", "Riserva d'acqua per i vigili del fuoco, sopra o sotto terra.", "È importante dove non ci sono idranti. L'acqua non è potabile."],
+                    pond: ["Bacino antincendio", "Laghetto o vasca da cui i vigili del fuoco prendono l'acqua.", "Lascia libero l'accesso. L'acqua può essere profonda e non è potabile."],
+                    suction: ["Punto di aspirazione", "Dove i vigili del fuoco prelevano acqua da un fiume o un lago.", "Lascia libero lo spazio vicino alla riva: ci si deve accostare l'autopompa."],
+                    fireequip: ["Attrezzatura antincendio", "Container o rimorchio con il materiale per gli incendi boschivi.", "Di solito lo usano squadre di volontari addestrati."],
+                    lookout: ["Torretta di avvistamento", "Punto alto da cui si sorvegliano i boschi per scoprire gli incendi.", "Se vedi fumo in un bosco non dare per scontato che l'abbiano già visto: chiama i soccorsi."],
+                    lifeguard: ["Bagnino", "Dove un bagnino sorveglia chi fa il bagno.", "Nuota vicino alla postazione e controlla le bandiere. Fuori orario o fuori stagione può non esserci nessuno."],
+                    ring: ["Salvagente", "Anello galleggiante da lanciare a chi è in difficoltà in acqua.", "Chiama i soccorsi e lancialo vicino alla persona, tenendo la corda se c'è. Non tuffarti: rischi anche tu."],
+                    throwbag: ["Sacca da lancio", "Corda da lanciare a chi è in difficoltà in acqua.", "Tieni in mano un capo della corda e lancia la sacca oltre la persona. Poi tira restando ben saldo a riva."],
+                    buoy: ["Boa di salvataggio", "Galleggiante con maniglie o cinghia, usato dai bagnini per sostenere chi è in difficoltà.", "Se non sei addestrato lancialo da riva, senza entrare in acqua."],
+                    airrescue: ["Elisoccorso", "Base degli elicotteri o degli aerei di soccorso.", "L'elicottero lo manda la centrale operativa quando serve: basta chiamare il numero di emergenza."],
+                    disaster: ["Base di protezione civile", "Sede di volontari e mezzi che intervengono in alluvioni, terremoti e altri disastri.", "Non è un punto di raccolta. È il posto giusto se vuoi diventare volontario."],
+                    mountain: ["Soccorso alpino", "Base delle squadre che cercano e soccorrono le persone in montagna.", "In montagna chiama il numero di emergenza e dai la tua posizione, meglio se con le coordinate."],
+                    waterrescue: ["Soccorso in acqua", "Base di chi soccorre in mare, nei laghi o nei fiumi, di solito con barche.", "In Italia per un'emergenza in mare chiama il 1530, la Guardia Costiera."],
+                    rescuestation: ["Stazione di soccorso", "Sede di un servizio di soccorso diverso dai vigili del fuoco.", "È un tag generico: se sai che soccorso è, usa quello specifico, per esempio alpino o in acqua."],
+                    access: ["Punto di soccorso numerato", "Se chiedi aiuto, comunica il numero scritto sul cartello: i soccorsi sapranno dove sei.", "Si trova spesso nei boschi e lungo i sentieri. Durante un'escursione ricordati l'ultimo che hai visto."],
+                    kit: ["Cassetta di primo soccorso", "Bende, disinfettante e altro materiale per piccole ferite.", "Indossa i guanti prima di toccare una ferita. Se sanguina molto, premi forte e chiama i soccorsi."],
+                    stretcher: ["Cassa con barella", "Barella e materiale di primo soccorso in montagna o in zone isolate.", "Se la persona può avere una lesione alla schiena non spostarla, a meno che non sia in pericolo lì."],
+                    phone: ["Telefono di emergenza", "Collega direttamente ai soccorsi o all'assistenza, per esempio in autostrada o in galleria.", "Funziona anche dove il cellulare non prende, e di solito chi risponde sa già da dove chiami."],
+                    siren: ["Sirena di allarme", "Avvisa la popolazione di un pericolo, per esempio un'alluvione o un incidente industriale.", "I segnali cambiano da un posto all'altro: controlla sul sito del Comune che cosa significano da te."],
+                    shower: ["Doccia di emergenza", "Per lavare via subito sostanze pericolose dal corpo o dagli occhi, in laboratori e fabbriche.", "Togli i vestiti contaminati, sciacqua a lungo e chiama i soccorsi."],
+                    water: ["Acqua potabile di emergenza", "Pozzo o fontana pensato per dare acqua quando l'acquedotto non funziona.", "Può essere chiuso fuori dalle emergenze. Usalo per bere solo se le autorità confermano che l'acqua è potabile."]
                 }
             },
             en: {
@@ -370,8 +423,22 @@
                 darkPanel: "Dark panel",
                 zoomInLabel: "Zoom in",
                 zoomOutLabel: "Zoom out",
-                guideTitle: "Which tag to use",
-                guideIntro: "Add the tag to the park, car park or pitch that is already mapped, without drawing a new area. One area can have several functions. Map the sign separately, as a node: man_made=sign plus the same tag.",
+                nearestType: "What are you looking for",
+                nearestBtn: "Nearest to me",
+                nearestSearching: "Looking for the nearest…",
+                nearestFound: "Nearest to you, in a straight line",
+                nearestFromCenter: "Location not available. Nearest to the centre of the map, in a straight line",
+                nearestNone: "None on OpenStreetMap within {km} km",
+                nearestError: "OpenStreetMap is not responding, try again shortly",
+                restricted: "restricted access",
+                close: "Close",
+                guide: "Guide to the symbols",
+                more: "Learn more",
+                goodToKnow: "Good to know",
+                howToMap: "How to map it",
+                alsoAdd: "If you know them, also add:",
+                photo: "Photo from the OpenStreetMap wiki",
+                areaMapping: "Add the tag to the park, car park or pitch that is already mapped, without drawing a new area. One area can have several functions. Map the sign separately, as a node: man_made=sign plus the same tag.",
                 source: "Source:",
                 proposal: "Civil Protection Areas proposal",
                 wikiPage: "OSM wiki on emergencies",
@@ -407,49 +474,49 @@
                     other: "Other"
                 },
                 types: {
-                    waiting: ["Waiting area", "Where the people of a neighbourhood gather after evacuation and wait for instructions. It is chosen in advance, in the civil protection plan. Water and food are not guaranteed."],
-                    assembly: ["Assembly point", "Where to meet when leaving a single building or complex, such as a school or a workplace."],
-                    help: ["Disaster help point", "Where to get information, call for help or receive assistance during a disaster. It only operates once activated."],
-                    camp: ["Camp area", "Open space where tents or containers can be set up for displaced people."],
-                    shelter: ["Shelter building", "School, gym or other building that houses displaced people in an emergency."],
-                    staging: ["Staging area", "Where rescuers gather with vehicles and equipment. It is not a place to go and ask for help."],
-                    logistic: ["Logistic entry", "Road or entrance reserved for rescue vehicles in an emergency."],
-                    hospital: ["Hospital"],
-                    ambulance: ["Ambulance station"],
-                    aed: ["Defibrillator"],
-                    landing: ["Helicopter landing site", "Flat area chosen for a helicopter to land in an emergency."],
-                    er: ["Emergency department entrance"],
-                    firestation: ["Fire station"],
-                    ladder: ["Fire engine set-up area", "Space to be kept clear for fire engines."],
-                    inlet: ["Fire service inlet", "Firefighters pump water into the building's system from here."],
-                    alarm: ["Fire alarm box"],
-                    extinguisher: ["Fire extinguisher"],
-                    flapper: ["Fire flapper", "Tool for beating out small grass and heath fires."],
-                    hose: ["Fire hose"],
-                    hydrant: ["Fire hydrant"],
-                    firepoint: ["Fire point", "Stand with extinguishers and tools."],
-                    sand: ["Fire sand bin"],
-                    tank: ["Firefighting water tank"],
-                    pond: ["Firefighting pond"],
-                    suction: ["Suction point", "Where firefighters draw water from a river or lake."],
-                    fireequip: ["Firefighting equipment", "Container or trailer with equipment for forest fires."],
-                    lookout: ["Fire lookout"],
-                    lifeguard: ["Lifeguard"],
-                    ring: ["Life ring"],
-                    throwbag: ["Throw bag", "Rope to throw to someone struggling in the water."],
-                    buoy: ["Rescue buoy"],
-                    airrescue: ["Air rescue"],
-                    disaster: ["Disaster response station"],
-                    mountain: ["Mountain rescue"],
-                    waterrescue: ["Water rescue"],
-                    rescuestation: ["Rescue station"],
-                    access: ["Emergency access point", "If you call for help, give the number on the sign: rescuers will know where you are."],
-                    kit: ["First aid kit"],
-                    stretcher: ["Rescue box", "Stretcher and first aid material in the mountains or in remote areas."],
-                    phone: ["Emergency phone"],
-                    siren: ["Warning siren"],
-                    shower: ["Emergency shower"],
-                    water: ["Emergency drinking water"]
+                    waiting: ["Waiting area", "Where the people of a neighbourhood gather after evacuation and wait for instructions. It is chosen in advance, in the civil protection plan. Water and food are not guaranteed.", "Find out today which one is yours and how to walk there. In Italy the sign is usually green."],
+                    assembly: ["Assembly point", "Where to meet when leaving a single building or complex, such as a school or a workplace.", "Stay there until everyone has been counted: if you leave, someone may go back in to look for you."],
+                    help: ["Disaster help point", "Where to get information, call for help or receive assistance during a disaster. It only operates once activated.", "Common in Switzerland and Germany. Most useful when phones are down or the power is out for a long time."],
+                    camp: ["Camp area", "Open space where tents or containers can be set up for displaced people.", "Usually a sports pitch or a car park, set up only when needed. Go to the waiting area first."],
+                    shelter: ["Shelter building", "School, gym or other building that houses displaced people in an emergency.", "It only opens when the authorities decide so: check local announcements before going."],
+                    staging: ["Staging area", "Where rescuers gather with vehicles and equipment. It is not a place to go and ask for help.", "Keep it clear in an emergency and do not park there."],
+                    logistic: ["Logistic entry", "Road or entrance reserved for rescue vehicles in an emergency.", "Do not block it or use it to evacuate."],
+                    hospital: ["Hospital", "Treats in-patients. Not every hospital has an emergency department.", "In a serious emergency call for help instead of going on your own: they know which hospital is right."],
+                    ambulance: ["Ambulance station", "Where ambulances are based. It is not a clinic.", "To get an ambulance call the emergency number: there may be nobody at the station."],
+                    aed: ["Defibrillator", "Can restart the heart during a cardiac arrest. It gives spoken instructions and only delivers a shock if needed.", "If someone does not respond and is not breathing normally, call for help, start chest compressions and send someone to get it."],
+                    landing: ["Helicopter landing site", "Flat area chosen for a helicopter to land in an emergency.", "When a helicopter arrives keep away and hold on to loose objects. Approach only if the crew tells you to."],
+                    er: ["Emergency department entrance", "The door to the emergency department, often not the hospital's main entrance.", "Do not leave your car in front of it: ambulances need the way clear."],
+                    firestation: ["Fire station", "Where fire engines are based.", "To report a fire call the emergency number, and keep the vehicle exit clear."],
+                    ladder: ["Fire engine set-up area", "Space to be kept clear for fire engines.", "A car parked here can stop firefighters from reaching people on upper floors."],
+                    inlet: ["Fire service inlet", "Firefighters pump water into the building's system from here.", "Only for the fire service. Do not cover it or park in front of it."],
+                    alarm: ["Fire alarm box", "Button or box in the street that alerts the fire service.", "Use it only for a real fire. If you can, also phone and explain where the fire is."],
+                    extinguisher: ["Fire extinguisher", "Puts out a fire that has just started. It lasts only a few seconds.", "Use it only on a small fire and with an escape route behind you, aiming at the base of the flames. Otherwise get out and call for help."],
+                    flapper: ["Fire flapper", "Tool for beating out small grass and heath fires.", "Only for low flames. If the fire grows or the wind changes, move away and call for help."],
+                    hose: ["Fire hose", "Hose connected to a water supply, often in a wall cabinet.", "Do not use water on burning oil or live electrical equipment."],
+                    hydrant: ["Fire hydrant", "Water supply for firefighters. It can be a pillar, a wall connection or a cover in the ground.", "Do not park on it or in front of it."],
+                    firepoint: ["Fire point", "Stand with extinguishers and tools.", "The tools are for the first few minutes: call for help anyway."],
+                    sand: ["Fire sand bin", "Sand for covering small fires or spilled liquids.", "Sand smothers low flames. It is not enough once a fire has spread."],
+                    tank: ["Firefighting water tank", "Water reserve for firefighters, above or below ground.", "Important where there are no hydrants. The water is not for drinking."],
+                    pond: ["Firefighting pond", "Pond or basin where firefighters get water.", "Keep the access clear. The water can be deep and is not for drinking."],
+                    suction: ["Suction point", "Where firefighters draw water from a river or lake.", "Keep the space by the bank clear: the fire engine has to get close."],
+                    fireequip: ["Firefighting equipment", "Container or trailer with equipment for forest fires.", "It is usually operated by trained volunteer teams."],
+                    lookout: ["Fire lookout", "High point from which forests are watched for fires.", "If you see smoke in a forest, do not assume someone has already noticed: call for help."],
+                    lifeguard: ["Lifeguard", "Where a lifeguard watches over swimmers.", "Swim near the post and check the flags. Outside opening hours or season there may be nobody."],
+                    ring: ["Life ring", "Floating ring to throw to someone struggling in the water.", "Call for help and throw it close to the person, holding the rope if there is one. Do not jump in: you would be at risk too."],
+                    throwbag: ["Throw bag", "Rope to throw to someone struggling in the water.", "Hold one end of the rope and throw the bag past the person. Then pull while standing firmly on the bank."],
+                    buoy: ["Rescue buoy", "Float with handles or a strap, used by lifeguards to support someone in difficulty.", "If you are not trained, throw it from the shore without entering the water."],
+                    airrescue: ["Air rescue", "Base for rescue helicopters or planes.", "The control room sends the helicopter when it is needed: just call the emergency number."],
+                    disaster: ["Disaster response station", "Base for the volunteers and vehicles that respond to floods, earthquakes and other disasters.", "It is not an assembly point. It is the right place if you want to volunteer."],
+                    mountain: ["Mountain rescue", "Base for the teams that search for and rescue people in the mountains.", "In the mountains call the emergency number and give your position, ideally as coordinates."],
+                    waterrescue: ["Water rescue", "Base for rescuers at sea, on lakes or on rivers, usually with boats.", "In Italy call 1530, the Coast Guard, for an emergency at sea."],
+                    rescuestation: ["Rescue station", "Base for a rescue service other than the fire service.", "This is a generic tag: if you know which service it is, use the specific one, such as mountain or water rescue."],
+                    access: ["Emergency access point", "If you call for help, give the number on the sign: rescuers will know where you are.", "Often found in forests and along trails. On a hike, remember the last one you passed."],
+                    kit: ["First aid kit", "Bandages, disinfectant and other supplies for small wounds.", "Put on gloves before touching a wound. If it bleeds heavily, press hard and call for help."],
+                    stretcher: ["Rescue box", "Stretcher and first aid supplies in the mountains or remote areas.", "If the person may have a back injury do not move them, unless they are in danger where they are."],
+                    phone: ["Emergency phone", "Connects directly to emergency or roadside services, for example on motorways or in tunnels.", "It works even without mobile coverage, and whoever answers usually knows where you are calling from."],
+                    siren: ["Warning siren", "Warns people of a danger, such as a flood or an industrial accident.", "Signals differ from place to place: check with your local authority what they mean where you live."],
+                    shower: ["Emergency shower", "For washing hazardous substances off the body or out of the eyes straight away, in laboratories and factories.", "Take off contaminated clothes, rinse for a long time and call for help."],
+                    water: ["Emergency drinking water", "Well or tap meant to supply water when the mains fail.", "It may be closed outside emergencies. Drink from it only if the authorities confirm the water is safe."]
                 }
             }
         };
@@ -469,49 +536,49 @@
         // lontano: sono luoghi, non attrezzature.
         const GREEN = '#00804a', TEAL = '#00797c', PURPLE = '#7d3fa8', YELLOW = '#ffc61a', BLUE = '#1f56b5', RED = '#cf1f2b', CYAN = '#007fb5', ORANGE = '#d1500a', GREY = '#4d5862';
         const TYPES = [
-            { id: 'waiting', group: 'areas', color: GREEN, tag: 'emergency:waiting_area=yes' },
-            { id: 'assembly', group: 'areas', color: GREEN, tag: 'emergency=assembly_point' },
-            { id: 'help', group: 'areas', color: TEAL, tag: 'emergency=disaster_help_point' },
-            { id: 'camp', group: 'areas', color: PURPLE, tag: 'emergency:camp_area=yes' },
-            { id: 'shelter', group: 'areas', color: PURPLE, tag: 'emergency:social_facility=shelter' },
-            { id: 'staging', group: 'areas', color: YELLOW, tag: 'emergency:staging_area=rescue' },
-            { id: 'logistic', group: 'areas', color: YELLOW, tag: 'emergency:logistic_entry=rescue', wiki: 'Proposal:Civil_Protection_Areas' },
-            { id: 'hospital', group: 'medical', color: BLUE, tag: 'amenity=hospital', station: true },
+            { id: 'waiting', group: 'areas', color: GREEN, tag: 'emergency:waiting_area=yes', keys: 'name ref operator' },
+            { id: 'assembly', group: 'areas', color: GREEN, tag: 'emergency=assembly_point', keys: 'name ref operator' },
+            { id: 'help', group: 'areas', color: TEAL, tag: 'emergency=disaster_help_point', keys: 'name operator disaster_help_point:*' },
+            { id: 'camp', group: 'areas', color: PURPLE, tag: 'emergency:camp_area=yes', keys: 'name ref operator' },
+            { id: 'shelter', group: 'areas', color: PURPLE, tag: 'emergency:social_facility=shelter', keys: 'emergency:social_facility:for' },
+            { id: 'staging', group: 'areas', color: YELLOW, tag: 'emergency:staging_area=rescue', keys: 'name ref operator' },
+            { id: 'logistic', group: 'areas', color: YELLOW, tag: 'emergency:logistic_entry=rescue', wiki: 'Proposal:Civil_Protection_Areas', keys: 'ref operator' },
+            { id: 'hospital', group: 'medical', color: BLUE, tag: 'amenity=hospital', station: true, keys: 'name emergency operator phone website' },
             { id: 'er', group: 'medical', color: BLUE, tag: 'emergency=emergency_ward_entrance', station: true },
-            { id: 'ambulance', group: 'medical', color: BLUE, tag: 'emergency=ambulance_station', station: true },
-            { id: 'aed', group: 'medical', color: BLUE, tag: 'emergency=defibrillator' },
-            { id: 'landing', group: 'medical', color: BLUE, tag: 'emergency=landing_site', station: true },
-            { id: 'firestation', group: 'fire', color: RED, tag: 'amenity=fire_station', station: true },
-            { id: 'hydrant', group: 'fire', color: RED, tag: 'emergency=fire_hydrant' },
-            { id: 'extinguisher', group: 'fire', color: RED, tag: 'emergency=fire_extinguisher' },
-            { id: 'hose', group: 'fire', color: RED, tag: 'emergency=fire_hose' },
-            { id: 'alarm', group: 'fire', color: RED, tag: 'emergency=fire_alarm_box' },
-            { id: 'inlet', group: 'fire', color: RED, tag: 'emergency=fire_service_inlet' },
+            { id: 'ambulance', group: 'medical', color: BLUE, tag: 'emergency=ambulance_station', station: true, keys: 'name operator' },
+            { id: 'aed', group: 'medical', color: BLUE, tag: 'emergency=defibrillator', keys: 'access opening_hours indoor level defibrillator:location phone' },
+            { id: 'landing', group: 'medical', color: BLUE, tag: 'emergency=landing_site', station: true, keys: 'ref' },
+            { id: 'firestation', group: 'fire', color: RED, tag: 'amenity=fire_station', station: true, keys: 'name operator' },
+            { id: 'hydrant', group: 'fire', color: RED, tag: 'emergency=fire_hydrant', keys: 'fire_hydrant:type fire_hydrant:diameter water_source ref' },
+            { id: 'extinguisher', group: 'fire', color: RED, tag: 'emergency=fire_extinguisher', keys: 'indoor level' },
+            { id: 'hose', group: 'fire', color: RED, tag: 'emergency=fire_hose', keys: 'indoor level' },
+            { id: 'alarm', group: 'fire', color: RED, tag: 'emergency=fire_alarm_box', keys: 'ref' },
+            { id: 'inlet', group: 'fire', color: RED, tag: 'emergency=fire_service_inlet', keys: 'fire_mains fire_sprinkler' },
             { id: 'ladder', group: 'fire', color: RED, tag: 'emergency=ladder_site' },
-            { id: 'tank', group: 'fire', color: RED, tag: 'emergency=water_tank' },
-            { id: 'pond', group: 'fire', color: RED, tag: 'emergency=fire_water_pond' },
-            { id: 'suction', group: 'fire', color: RED, tag: 'emergency=suction_point' },
+            { id: 'tank', group: 'fire', color: RED, tag: 'emergency=water_tank', keys: 'water_tank:volume ref' },
+            { id: 'pond', group: 'fire', color: RED, tag: 'emergency=fire_water_pond', keys: 'name' },
+            { id: 'suction', group: 'fire', color: RED, tag: 'emergency=suction_point', keys: 'water_source ref' },
             { id: 'firepoint', group: 'fire', color: RED, tag: 'emergency=fire_point_stand' },
             { id: 'sand', group: 'fire', color: RED, tag: 'emergency=fire_sand_bin' },
             { id: 'flapper', group: 'fire', color: RED, tag: 'emergency=fire_flapper' },
-            { id: 'fireequip', group: 'fire', color: RED, tag: 'emergency=fire_equipment' },
-            { id: 'lookout', group: 'fire', color: RED, tag: 'emergency=fire_lookout', station: true },
-            { id: 'lifeguard', group: 'water', color: CYAN, tag: 'emergency=lifeguard', also: ['lifeguard=yes'], old: ['emergency=lifeguard_base', 'emergency=lifeguard_tower', 'emergency=lifeguard_platform'] },
-            { id: 'ring', group: 'water', color: CYAN, tag: 'emergency=life_ring' },
-            { id: 'throwbag', group: 'water', color: CYAN, tag: 'emergency=throw_bag' },
-            { id: 'buoy', group: 'water', color: CYAN, tag: 'emergency=rescue_buoy' },
-            { id: 'disaster', group: 'rescue', color: ORANGE, tag: 'emergency=disaster_response', station: true, old: ['emergency=ses_station', 'amenity=emergency_service'] },
-            { id: 'airrescue', group: 'rescue', color: ORANGE, tag: 'emergency=air_rescue_service', station: true },
-            { id: 'mountain', group: 'rescue', color: ORANGE, tag: 'emergency=mountain_rescue', station: true },
-            { id: 'waterrescue', group: 'rescue', color: ORANGE, tag: 'emergency=water_rescue', station: true, old: ['emergency=lifeboat_station', 'emergency=marine_rescue', 'amenity=lifeboat_station'] },
-            { id: 'rescuestation', group: 'rescue', color: ORANGE, tag: 'amenity=rescue_station', station: true },
-            { id: 'access', group: 'other', color: GREY, tag: 'emergency=access_point', also: ['highway=emergency_access_point'] },
-            { id: 'phone', group: 'other', color: GREY, tag: 'emergency=phone' },
-            { id: 'kit', group: 'other', color: GREY, tag: 'emergency=first_aid_kit' },
-            { id: 'stretcher', group: 'other', color: GREY, tag: 'emergency=rescue_box' },
-            { id: 'siren', group: 'other', color: GREY, tag: 'emergency=siren' },
-            { id: 'water', group: 'other', color: GREY, tag: 'emergency=drinking_water' },
-            { id: 'shower', group: 'other', color: GREY, tag: 'emergency=shower' }
+            { id: 'fireequip', group: 'fire', color: RED, tag: 'emergency=fire_equipment', keys: 'operator ref' },
+            { id: 'lookout', group: 'fire', color: RED, tag: 'emergency=fire_lookout', station: true, keys: 'operator man_made=tower' },
+            { id: 'lifeguard', group: 'water', color: CYAN, tag: 'emergency=lifeguard', also: ['lifeguard=yes'], old: ['emergency=lifeguard_base', 'emergency=lifeguard_tower', 'emergency=lifeguard_platform'], keys: 'lifeguard name operator opening_hours seasonal' },
+            { id: 'ring', group: 'water', color: CYAN, tag: 'emergency=life_ring', keys: 'ref operator support' },
+            { id: 'throwbag', group: 'water', color: CYAN, tag: 'emergency=throw_bag', keys: 'ref operator support' },
+            { id: 'buoy', group: 'water', color: CYAN, tag: 'emergency=rescue_buoy', keys: 'ref operator support' },
+            { id: 'disaster', group: 'rescue', color: ORANGE, tag: 'emergency=disaster_response', station: true, old: ['emergency=ses_station', 'amenity=emergency_service'], keys: 'name operator' },
+            { id: 'airrescue', group: 'rescue', color: ORANGE, tag: 'emergency=air_rescue_service', station: true, keys: 'name operator air_rescue_service' },
+            { id: 'mountain', group: 'rescue', color: ORANGE, tag: 'emergency=mountain_rescue', station: true, keys: 'name operator phone' },
+            { id: 'waterrescue', group: 'rescue', color: ORANGE, tag: 'emergency=water_rescue', station: true, old: ['emergency=lifeboat_station', 'emergency=marine_rescue', 'amenity=lifeboat_station'], keys: 'name operator phone' },
+            { id: 'rescuestation', group: 'rescue', color: ORANGE, tag: 'amenity=rescue_station', station: true, keys: 'name operator' },
+            { id: 'access', group: 'other', color: GREY, tag: 'emergency=access_point', also: ['highway=emergency_access_point'], keys: 'ref operator emergency_telephone_code' },
+            { id: 'phone', group: 'other', color: GREY, tag: 'emergency=phone', keys: 'ref operator' },
+            { id: 'kit', group: 'other', color: GREY, tag: 'emergency=first_aid_kit', keys: 'access indoor' },
+            { id: 'stretcher', group: 'other', color: GREY, tag: 'emergency=rescue_box', keys: 'ref operator' },
+            { id: 'siren', group: 'other', color: GREY, tag: 'emergency=siren', keys: 'siren:type siren:purpose operator' },
+            { id: 'water', group: 'other', color: GREY, tag: 'emergency=drinking_water', keys: 'ref operator description' },
+            { id: 'shower', group: 'other', color: GREY, tag: 'emergency=shower', keys: 'indoor access' }
         ];
 
         const allTags = (type) => [type.tag, ...(type.also || []), ...(type.old || [])];
@@ -523,14 +590,14 @@
         const typesOf = (tags) => TYPES.filter(type => allTags(type).some(tag => hasTag(tags, tag)));
 
         // Una riga per chiave, con tutti i valori cercati
-        function buildQuery(types, box) {
+        function buildQuery(types, box, around = '') {
             const values = {};
             for (const tag of types.flatMap(allTags)) {
                 const [key, value] = tag.split('=');
                 (values[key] ??= []).push(value);
             }
-            const lines = Object.entries(values).map(([key, list]) => `nwr["${key}"~"(^|; *)(${list.join('|')})( *;|$)"];`);
-            return `[out:json][timeout:25][bbox:${box.join(',')}];(${lines.join('')});out geom;`;
+            const lines = Object.entries(values).map(([key, list]) => `nwr["${key}"~"(^|; *)(${list.join('|')})( *;|$)"]${around};`);
+            return `[out:json][timeout:25]${box ? `[bbox:${box.join(',')}]` : ''};(${lines.join('')});out ${box ? 'geom' : 'center'};`;
         }
 
         // Pittogrammi disegnati da zero in un riquadro 64x64. Il colore del cartello dice
@@ -646,7 +713,7 @@
             const names = types.map(type => lang.types[type.id][0]);
             const title = t.name || (t.ref ? `${names[0]} ${t.ref}` : '');
             const roles = types.map((type, i) => `<div class="role">${sign(type)}<div><b>${names[i]}</b>${isSignpost(el) ? ` (${lang.signpost.toLowerCase()})` : ''}
-                <p class="note">${lang.types[type.id][1] || ''} <a href="${wikiUrl(type)}" target="_blank" rel="noopener">${lang.wiki}</a></p></div></div>`).join('');
+                <p class="note">${lang.types[type.id][1]} <button type="button" class="link" data-guide="${type.id}">${lang.more}</button></p></div></div>`).join('');
             const rows = Object.keys(t).sort().map(k => `<tr><th>${escapeHtml(k).replaceAll(':', ':<wbr>')}</th><td>${escapeHtml(t[k])}</td></tr>`).join('');
             return `${title && `<h2>${escapeHtml(title)}</h2>`}${roles}
                 ${facts(t, types).map(line => `<p>${line}</p>`).join('')}
@@ -655,17 +722,49 @@
                 <a class="osm-link" href="https://www.openstreetmap.org/${el.type}/${el.id}" target="_blank" rel="noopener">${lang.osmLink}</a>`;
         }
 
-        // Legenda e guida: i testi li mette applyLang
+        // Scheda di un tipo: a cosa serve, cosa sapere, come mapparlo
+        const guideContent = (type) => {
+            const [name, what, tip] = lang.types[type.id];
+            const keys = (type.keys || '').split(' ').filter(Boolean).map(key => `<code>${key}</code>`).join(', ');
+            return `<div class="guide-title">${sign(type)}<h2 id="guide-name">${name}</h2></div>
+                <p>${what}</p>
+                <h3>${lang.goodToKnow}</h3><p>${tip}</p>
+                <figure hidden></figure>
+                <h3>${lang.howToMap}</h3><p><code>${type.tag}</code></p>
+                ${keys && `<p class="note">${lang.alsoAdd} ${keys}</p>`}
+                ${type.group === 'areas' ? `<p class="note">${lang.areaMapping}</p>` : ''}
+                <p><a href="${wikiUrl(type)}" target="_blank" rel="noopener">${lang.wiki}</a></p>`;
+        };
+
+        function distanceKm(aLat, aLon, bLat, bLon) {
+            const toRad = v => (v * Math.PI) / 180;
+            const R = 6371;
+            const dLat = toRad(bLat - aLat);
+            const dLon = toRad(bLon - aLon);
+            const lat1 = toRad(aLat);
+            const lat2 = toRad(bLat);
+            const h = Math.sin(dLat / 2) ** 2 + Math.sin(dLon / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
+            return 2 * R * Math.asin(Math.sqrt(h));
+        }
+
+        // shortcut: per aree ed edifici conta il centro, non l'ingresso o il bordo; se servono distanze esatte, chiedere la geometria
+        const nearest = (elements, lat, lon, max = 5) => elements.map(el => {
+            const at = el.center || el;
+            return { ...el, at, km: distanceKm(lat, lon, at.lat, at.lon) };
+        }).sort((a, b) => a.km - b.km).slice(0, max);
+        const formatKm = (km, locale) => km < 0.995 ? `${Math.round(km * 100) * 10} m` : `${km.toLocaleString(locale, { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
+
+        const INFO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg>';
+
+        // Legenda: i testi li mette applyLang
         document.getElementById('legend').innerHTML = Object.keys(LANGS.it.groups).map(group => `
             <div class="group" data-group="${group}">
                 <details ${group === 'areas' ? 'open' : ''}>
                     <summary><span data-i18n="groups.${group}"></span><span class="count"></span></summary>
-                    <ul>${TYPES.filter(type => type.group === group).map(type => `<li><label>${sign(type)}<span class="name" data-i18n="types.${type.id}.0"></span><span class="count" data-count="${type.id}"></span><input type="checkbox" value="${type.id}" checked></label></li>`).join('')}</ul>
+                    <ul>${TYPES.filter(type => type.group === group).map(type => `<li><label>${sign(type)}<span class="name" data-i18n="types.${type.id}.0"></span><span class="count" data-count="${type.id}"></span><input type="checkbox" value="${type.id}" checked></label><button type="button" class="info" data-guide="${type.id}" data-i18n-label="more">${INFO_ICON}</button></li>`).join('')}</ul>
                 </details>
                 <input type="checkbox" class="all" data-i18n-label="showAll" checked>
             </div>`).join('');
-        document.getElementById('tag-guide').innerHTML = TYPES.filter(type => type.group === 'areas').map(type =>
-            `<li>${sign(type)}<div><code><a href="${wikiUrl(type)}" target="_blank" rel="noopener">${type.tag}</a></code><br><span data-i18n="types.${type.id}.1"></span></div></li>`).join('');
 
         const details = document.getElementById('details');
         const narrowScreen = window.matchMedia('(max-width: 700px)');
@@ -715,7 +814,7 @@
         ];
         const ENDPOINT_TIMEOUT_MS = 20000;
 
-        async function fetchOverpass(query, signal) {
+        async function fetchOverpass(query, signal, confirmEmpty = true) {
             let empty = null;
             for (const endpoint of overpassEndpoints) {
                 const controller = new AbortController();
@@ -729,7 +828,7 @@
                     // Con "remark" la risposta è incompleta: tempo o memoria finiti
                     if (!Array.isArray(data.elements) || data.remark) throw new Error(data.remark || 'risposta non valida');
                     // Due server d'accordo: qui non c'è davvero niente
-                    if (data.elements.length || empty) return data.elements;
+                    if (data.elements.length || empty || !confirmEmpty) return data.elements;
                     empty = data.elements;
                 } catch (e) {
                     if (signal.aborted) throw e;
@@ -771,10 +870,12 @@
 
         const signMode = () => SIGN_ZOOMS.filter(zoom => map.getZoom() >= zoom).length;
 
+        const openPopup = (latlng, el, types) => L.popup({ minWidth: 240, maxWidth: 290, autoPanPadding: [20, 20] }).setLatLng(latlng).setContent(popupContent(el, types)).openOn(map);
+
         function drawElement(el, types) {
             const main = types[0];
             const isArea = main.group === 'areas';
-            const open = (e) => L.popup({ minWidth: 240, maxWidth: 290, autoPanPadding: [20, 20] }).setLatLng(e.latlng).setContent(popupContent(el, el.types)).openOn(map);
+            const open = (e) => openPopup(e.latlng, el, el.types);
             const style = { color: main.color, weight: isArea ? 4 : 2, fillOpacity: isArea ? 0.3 : 0.12 };
             let center = null;
             const drawLine = (geometry) => {
@@ -932,17 +1033,6 @@
             return { lat: center.lat, lon: center.lng };
         }
 
-        function distanceKm(aLat, aLon, bLat, bLon) {
-            const toRad = v => (v * Math.PI) / 180;
-            const R = 6371;
-            const dLat = toRad(bLat - aLat);
-            const dLon = toRad(bLon - aLon);
-            const lat1 = toRad(aLat);
-            const lat2 = toRad(bLat);
-            const h = Math.sin(dLat / 2) ** 2 + Math.sin(dLon / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
-            return 2 * R * Math.asin(Math.sqrt(h));
-        }
-
         function isSettlementResult(item) {
             const placeType = item.type || '';
             const classType = item.class || '';
@@ -1040,6 +1130,14 @@
 
         const gpsBtn = document.getElementById('gps-btn');
         let locMarker = null;
+        function showPosition(latlng) {
+            if (locMarker) locMarker.setLatLng(latlng);
+            else locMarker = L.marker(latlng, {
+                icon: L.divIcon({ className: 'loc-marker', html: '', iconSize: [18, 18] }),
+                interactive: false,
+                keyboard: false
+            }).addTo(map);
+        }
         function locate() {
             gpsBtn.disabled = true;
             map.locate({ timeout: 8000 });
@@ -1054,12 +1152,7 @@
         map.on('locationfound', (e) => {
             gpsBtn.disabled = false;
             map.flyTo(e.latlng, Math.max(map.getZoom(), 15), { duration: 1.2, animate: !reduceMotion });
-            if (locMarker) locMarker.setLatLng(e.latlng);
-            else locMarker = L.marker(e.latlng, {
-                icon: L.divIcon({ className: 'loc-marker', html: '', iconSize: [18, 18] }),
-                interactive: false,
-                keyboard: false
-            }).addTo(map);
+            showPosition(e.latlng);
         });
 
         map.on('locationerror', () => {
@@ -1068,8 +1161,120 @@
             if (!firstLocate) setStatus(lang.locationError);
         });
 
+        // Il più vicino: si allarga la ricerca finché non si trova qualcosa
+        const NEAREST_RADII_KM = [2, 10, 50];
+        const nearestType = document.getElementById('nearest-type');
+        const nearestBox = document.getElementById('nearest');
+        const nearestBtn = document.querySelector('#nearest-form button');
+        let nearestResults = [];
+
+        const currentPosition = () => new Promise(resolve => {
+            if (!navigator.geolocation) return resolve(null);
+            navigator.geolocation.getCurrentPosition(p => resolve([p.coords.latitude, p.coords.longitude]), () => resolve(null), { timeout: 8000, maximumAge: 60000, enableHighAccuracy: true });
+        });
+
+        function showNearest(message, type) {
+            nearestBox.innerHTML = `<div class="nearest-head"><p>${message}</p><button type="button" id="nearest-close" title="${lang.close}" aria-label="${lang.close}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
+                + (nearestResults.length ? `<ul>${nearestResults.map((el, i) => {
+                    const t = el.tags;
+                    const extra = [isSignpost(el) && lang.signpost.toLowerCase(), ['private', 'no', 'customers', 'permit'].includes(t.access) && lang.restricted].filter(Boolean).join(', ');
+                    return `<li><button type="button" class="result" data-result="${i}">${sign(type)}<span class="name">${escapeHtml(t.name || [lang.types[type.id][0], t.ref].filter(Boolean).join(' '))}${extra && ` <span class="count">(${extra})</span>`}</span><span class="count">${formatKm(el.km, langCode)}</span></button></li>`;
+                }).join('')}</ul>` : '');
+        }
+
+        function openResult(el) {
+            if (narrowScreen.matches) details.open = false;
+            // Se il tipo è spento nella legenda, il cartello non si vedrebbe
+            const box = document.querySelector(`#legend input[value="${nearestType.value}"]`);
+            if (!box.checked) box.click();
+            const at = [el.at.lat, el.at.lon];
+            map.setView(at, 17, { animate: false });
+            openPopup(at, el, typesOf(el.tags));
+        }
+
+        document.getElementById('nearest-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const type = TYPES.find(type => type.id === nearestType.value);
+            nearestBtn.disabled = nearestType.disabled = true;
+            nearestResults = [];
+            showNearest(lang.nearestSearching);
+            try {
+                const position = await currentPosition();
+                if (position) showPosition(position);
+                const { lat, lng } = position ? L.latLng(position) : map.getCenter().wrap();
+                for (const km of NEAREST_RADII_KM) {
+                    const query = buildQuery([type], null, `(around:${km * 1000},${lat.toFixed(5)},${lng.toFixed(5)})`);
+                    // Un vuoto va confermato solo all'ultimo giro: prima basta allargare
+                    nearestResults = nearest(await fetchOverpass(query, new AbortController().signal, km === NEAREST_RADII_KM.at(-1)), lat, lng);
+                    if (nearestResults.length) break;
+                }
+                showNearest(nearestResults.length ? (position ? lang.nearestFound : lang.nearestFromCenter) : lang.nearestNone.replace('{km}', NEAREST_RADII_KM.at(-1)), type);
+                if (nearestResults.length) openResult(nearestResults[0]);
+            } catch (err) {
+                console.error(err);
+                showNearest(lang.nearestError);
+            } finally {
+                nearestBtn.disabled = nearestType.disabled = false;
+            }
+        };
+
+        function clearNearest() {
+            nearestResults = [];
+            nearestBox.innerHTML = '';
+        }
+        nearestType.onchange = clearNearest;
+        nearestBox.onclick = (e) => {
+            const result = e.target.closest('[data-result]');
+            if (result) openResult(nearestResults[result.dataset.result]);
+            else if (e.target.closest('#nearest-close')) clearNearest();
+        };
+
+        // Le foto arrivano dalla wiki OSM tramite taginfo; senza rete la scheda resta completa di testi
+        const guide = document.getElementById('guide');
+        const guideType = document.getElementById('guide-type');
+        async function showPhoto(type) {
+            const figure = document.querySelector('#guide figure');
+            const [key, value] = type.tag.split('=');
+            try {
+                const response = await fetch(`https://taginfo.openstreetmap.org/api/4/tag/wiki_pages?${new URLSearchParams({ key, value })}`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const pages = (await response.json()).data.filter(page => page.image?.image_url);
+                const image = (pages.find(page => page.lang === 'en') || pages[0])?.image;
+                if (!image) return;
+                const img = new Image();
+                img.alt = lang.types[type.id][0];
+                img.onload = () => { figure.hidden = false; };
+                img.src = image.width > 500 ? `${image.thumb_url_prefix}500${image.thumb_url_suffix}` : image.image_url;
+                const credit = document.createElement('a');
+                credit.href = `https://wiki.openstreetmap.org/wiki/${encodeURIComponent(image.title)}`;
+                credit.target = '_blank';
+                credit.rel = 'noopener';
+                credit.textContent = lang.photo;
+                const caption = document.createElement('figcaption');
+                caption.append(credit);
+                figure.append(img, caption);
+            } catch (e) {
+                console.warn('taginfo', e.message);
+            }
+        }
+        function openGuide(id) {
+            const type = TYPES.find(type => type.id === id);
+            guideType.value = id;
+            document.getElementById('guide-body').innerHTML = guideContent(type);
+            if (!guide.open) guide.showModal();
+            guide.scrollTop = 0;
+            showPhoto(type);
+        }
+        guideType.onchange = () => openGuide(guideType.value);
+        document.getElementById('guide-close').onclick = () => guide.close();
+        guide.onclick = (e) => { if (e.target === guide) guide.close(); };
+        document.addEventListener('click', (e) => {
+            const button = e.target.closest('[data-guide]');
+            if (button) openGuide(button.dataset.guide);
+        });
+
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && narrowScreen.matches) details.open = false;
+            if (e.key === 'Escape' && !guide.open && narrowScreen.matches) details.open = false;
         });
 
         const themeToggle = document.getElementById('theme-toggle');
@@ -1083,6 +1288,13 @@
             document.title = lang.title;
             const text = (key) => key.split('.').reduce((obj, k) => obj[k], lang);
             document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = text(el.dataset.i18n); });
+            const options = Object.entries(lang.groups).map(([group, name]) => `<optgroup label="${name}">${TYPES.filter(type => type.group === group).map(type => `<option value="${type.id}">${lang.types[type.id][0]}</option>`).join('')}</optgroup>`).join('');
+            for (const select of [nearestType, guideType]) {
+                const { value } = select;
+                select.innerHTML = options;
+                select.value = value || 'waiting';
+            }
+            clearNearest();
             const label = (el, value) => { el.title = value; el.setAttribute('aria-label', value); };
             document.querySelectorAll('[data-i18n-label]').forEach(el => label(el, text(el.dataset.i18nLabel)));
             label(document.querySelector('.leaflet-control-zoom-in'), lang.zoomInLabel);

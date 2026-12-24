@@ -27,6 +27,11 @@ Da zoom 14 compaiono anche soccorso sanitario (blu), antincendio (rosso), sicure
 
 I cartelli sono disegnati apposta per questa mappa: non sono quelli ufficiali.
 
+## Trovare il più vicino e capire i simboli
+
+- **Più vicino a me**: scegli che cosa cerchi, per esempio un defibrillatore, e la mappa apre il più vicino ed elenca fino a cinque risultati entro 50 km. Le distanze sono in linea d'aria. Senza la tua posizione parte dal centro della mappa.
+- **Guida ai simboli**: ogni tipo ha una scheda con a cosa serve, cosa sapere, una foto dalla wiki OSM e i tag per mapparlo. Si apre dalla legenda o da "Scopri di più" sulla mappa.
+
 ## Aggiungere le aree del tuo Comune
 
 1. Cerca il piano di protezione civile sul sito del Comune e controlla che la licenza permetta di usarne i dati in OpenStreetMap. In alternativa mappa i cartelli che vedi sul posto.
@@ -37,7 +42,7 @@ I tag delle aree vengono dalla proposta [Civil Protection Areas](https://wiki.op
 
 ## Per chi sviluppa
 
-È un solo file HTML con Leaflet, senza build. I dati arrivano da Overpass, la ricerca da Nominatim. Le zone già viste restano salvate nel browser per quando i server non rispondono.
+È un solo file HTML con Leaflet, senza build. I dati arrivano da Overpass, la ricerca da Nominatim, le foto della guida dalla wiki OSM tramite taginfo. Le zone già viste restano salvate nel browser per quando i server non rispondono.
 
 ```bash
 python -m http.server 8000   # poi apri http://localhost:8000
@@ -46,7 +51,7 @@ node test.mjs                # controlla tag, cartelli e traduzioni
 
 ## English
 
-Map of assembly points, civil protection areas and other emergency features from OpenStreetMap, in Italian and English. Search any place or postcode, turn each type on or off, and click a sign to see what it means and its tags. Zoom in to 14 or more to see hospitals, defibrillators, hydrants and the rest.
+Map of assembly points, civil protection areas and other emergency features from OpenStreetMap, in Italian and English. Search any place or postcode, turn each type on or off, and click a sign to see what it means and its tags. "Nearest to me" finds the closest feature of the type you choose, and the guide explains every symbol, with a photo and how to map it. Zoom in to 14 or more to see hospitals, defibrillators, hydrants and the rest.
 
 To add missing areas, put the tag from the table above on the park, car park or pitch that is already mapped. The data may be incomplete: in an emergency, follow the authorities and your local emergency plan.
 

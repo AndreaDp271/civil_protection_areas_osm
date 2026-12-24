@@ -4,8 +4,8 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('index.html', import.meta.url), 'utf8');
 const LANGS = new Function(html.slice(html.indexOf('const LANGS'), html.indexOf('// Lingua scelta')) + 'return LANGS;')();
-const rules = html.slice(html.indexOf('const escapeHtml'), html.indexOf('// Legenda e guida'));
-const { TYPES, PICTOGRAMS, typesOf, buildQuery, sign, facts, oldTags, popupContent } = new Function('lang', rules + 'return { TYPES, PICTOGRAMS, typesOf, buildQuery, sign, facts, oldTags, popupContent };')(LANGS.it);
+const rules = html.slice(html.indexOf('const escapeHtml'), html.indexOf('// Legenda: i testi'));
+const { TYPES, PICTOGRAMS, typesOf, buildQuery, sign, facts, oldTags, popupContent, guideContent, nearest, formatKm } = new Function('lang', rules + 'return { TYPES, PICTOGRAMS, typesOf, buildQuery, sign, facts, oldTags, popupContent, guideContent, nearest, formatKm };')(LANGS.it);
 
 const ids = t => typesOf(t).map(type => type.id).join();
 for (const [tags, expected] of [
@@ -43,10 +43,17 @@ for (const type of TYPES) {
 
 for (const type of TYPES) {
     assert.ok(PICTOGRAMS[type.id], type.id);
-    for (const l of Object.values(LANGS)) assert.ok(l.types[type.id]?.[0] && l.groups[type.group], type.id);
-    assert.doesNotMatch(sign(type), /undefined|NaN/);
+    for (const l of Object.values(LANGS)) assert.ok(l.types[type.id]?.length === 3 && l.types[type.id].every(Boolean) && l.groups[type.group], type.id);
+    assert.doesNotMatch(sign(type) + guideContent(type), /undefined|NaN/);
 }
 assert.equal(Object.keys(PICTOGRAMS).length, TYPES.length);
+
+// Il più vicino: ordina per distanza, usando il centro per aree ed edifici
+const near = nearest([{ id: 1, lat: 45.7, lon: 11.9 }, { id: 2, center: { lat: 45.671, lon: 11.9 } }, { id: 3, lat: 45.68, lon: 11.9 }], 45.67, 11.9, 2);
+assert.deepEqual(near.map(el => el.id), [2, 3]);
+assert.deepEqual([0.111, 0.996, 3.44, 23.6].map(km => formatKm(km, 'it')), ['110 m', '1 km', '3,4 km', '24 km']);
+assert.equal(buildQuery([TYPES.find(type => type.id === 'aed')], null, '(around:2000,1,2)'),
+    '[out:json][timeout:25];(nwr["emergency"~"(^|; *)(defibrillator)( *;|$)"](around:2000,1,2););out center;');
 
 // I tag sono dati esterni: mai HTML vivo nel popup
 const evil = { emergency: 'assembly_point', name: '<img src=x onerror=1>', '<b>k</b>': '"><script>' };
