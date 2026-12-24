@@ -1,107 +1,55 @@
-<div align="center">
+# Emergenza CPA
 
-# 🛡️ Emergenza CPA
+Mappa dei punti di raccolta, delle aree di protezione civile e di tutto ciò che serve in emergenza, con i dati di OpenStreetMap.
 
-**Le aree di emergenza della Protezione Civile, su una mappa, ovunque nel mondo.**
+**[Apri la mappa](https://andreadp271.github.io/civil_protection_areas_osm/)** · [English](#english)
 
-Attesa · Ricovero · Ammassamento · Logistica — direttamente dai dati aperti di OpenStreetMap.
+<img src="docs/screenshot-desktop.jpg" alt="Aree di attesa e di ricovero a Castelfranco Veneto" width="74%"> <img src="docs/screenshot-mobile.jpg" alt="La mappa sul telefono" width="22%">
 
-[![Apri la mappa](https://img.shields.io/badge/▶_Apri_la_mappa-ff6a13?style=for-the-badge)](https://andreadp271.github.io/civil_protection_areas_osm/)
-
-![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind-CDN-38bdf8?logo=tailwindcss&logoColor=white)
-![OpenStreetMap](https://img.shields.io/badge/Dati-OpenStreetMap-7ebc6f?logo=openstreetmap&logoColor=white)
-![No build](https://img.shields.io/badge/build-nessuna-0e1b33)
-![i18n](https://img.shields.io/badge/lingue-IT_·_EN-1d3461)
-
-<br>
-
-<img src="docs/screenshot-desktop.jpg" alt="Mappa delle aree di emergenza a Castelfranco Veneto" width="74%">
-&nbsp;
-<img src="docs/screenshot-mobile.jpg" alt="Versione mobile" width="22%">
-
-</div>
-
----
-
-## ✨ Cosa fa
-
-In caso di emergenza, sapere **dove andare** conta. I Comuni pubblicano i piani di protezione civile in PDF difficili da trovare; molte di quelle aree sono però già mappate su OpenStreetMap. Questa app le mostra su una mappa veloce, da telefono, senza installare nulla.
-
-| | |
-|---|---|
-| 🔎 **Ricerca globale** | Città o CAP di qualsiasi paese (`42015 it`, `90210 us`, `28013 es`) |
-| 📍 **Posizione** | Centra la mappa su di te e carica le aree vicine |
-| 🗂️ **Filtri per tipo** | Accendi/spegni ogni categoria, con il conteggio in tempo reale |
-| 🧾 **Dettagli** | Tocca un'area per vedere gestore, capienza e tutti i tag OSM |
-| ⚡ **Leggera** | Un solo file HTML, cache delle zone già viste, fallback su più server |
-| 🌍 **Bilingue** | Italiano o inglese in base alla lingua del browser |
-
-## 🗺️ Legenda
-
-| | Tipo | Tag OpenStreetMap |
-|:-:|---|---|
-| 🟩 | **Attesa** — dove ritrovarsi subito dopo l'evento | `emergency:waiting_area=yes` |
-| 🟥 | **Ricovero** — tendopoli e strutture di accoglienza | `emergency:camp_area=yes` |
-| 🟨 | **Ammassamento** — mezzi e soccorritori | `emergency:staging_area=rescue` |
-| 🟪 | **Logistica** — punti di accesso dei soccorsi | `emergency:logistic_entry=rescue` |
-
-Vengono mostrati poligoni (`way`), aree mappate come punto e cartelli (`man_made=sign`) con gli stessi tag.
-
-## ⚙️ Come funziona
-
-```mermaid
-flowchart LR
-    U([Utente]) -->|cerca / sposta la mappa| M[Mappa Leaflet]
-    M -->|città o CAP| N[(Nominatim)]
-    M -->|bbox visibile| O{{Overpass API}}
-    O -->|mail.ru · overpass-api.de · openstreetmap.ru · private.coffee| D[(OpenStreetMap)]
-    O -->|JSON| C[Cache per zona]
-    C --> M
-```
-
-- Ogni spostamento della mappa interroga **Overpass** solo per l'area visibile (con debounce).
-- Se un server non risponde entro 20 s si passa al successivo; le zone già scaricate restano in cache.
-- Nessun backend, nessun account, nessun tracciamento.
-
-## 🚀 Avvio in locale
-
-Non serve installare niente:
-
-```bash
-git clone https://github.com/AndreaDp271/civil_protection_areas_osm.git
-cd civil_protection_areas_osm
-python -m http.server 8000
-```
-
-Poi apri <http://localhost:8000>. Per il deploy basta GitHub Pages sul branch `main`.
-
-## 🤝 La tua città non compare?
-
-Vuol dire che le aree non sono ancora su OpenStreetMap — e puoi aggiungerle tu.
-
-1. Trova il **piano di protezione civile** del tuo Comune (di solito un PDF sul sito istituzionale).
-2. Apri [openstreetmap.org](https://www.openstreetmap.org), accedi e disegna l'area con l'editor.
-3. Aggiungi il tag giusto dalla legenda qui sopra, più `operator=*` e `source=*` con il link al piano.
-
-Dopo qualche minuto l'area apparirà anche qui. 🎉
+I Comuni pubblicano le aree di emergenza nei piani di protezione civile, spesso in PDF difficili da trovare. Molte sono già su OpenStreetMap: qui si vedono sulla mappa, insieme a ospedali, defibrillatori, idranti e soccorsi.
 
 > [!NOTE]
-> I dati provengono da volontari e possono essere incompleti. In emergenza fa sempre fede il piano ufficiale del tuo Comune.
+> I dati li inseriscono dei volontari e possono mancare. In emergenza segui le autorità e il piano di protezione civile del tuo Comune.
+
+## Punti di raccolta e aree
+
+| Cartello | Cosa indica | Tag |
+|---|---|---|
+| Verde, persona con orologio | Area di attesa del quartiere | `emergency:waiting_area=yes` |
+| Verde, frecce verso un gruppo | Punto di raccolta di un edificio | `emergency=assembly_point` |
+| Verde acqua, fumetto con la "i" | Punto di aiuto, se attivato | `emergency=disaster_help_point` |
+| Viola, tenda | Area di ricovero all'aperto | `emergency:camp_area=yes` |
+| Viola, casa con letto | Edificio di accoglienza | `emergency:social_facility=shelter` |
+| Giallo, camion e soccorritori | Area di ammassamento dei soccorsi | `emergency:staging_area=rescue` |
+| Giallo, camion con freccia | Accesso logistico per i soccorsi | `emergency:logistic_entry=rescue` |
+
+Da zoom 14 compaiono anche soccorso sanitario (blu), antincendio (rosso), sicurezza in acqua (azzurro), squadre di soccorso (arancione) e altro (grigio): sono i tag della pagina wiki [Emergency facilities and amenities](https://wiki.openstreetmap.org/wiki/Emergency_facilities_and_amenities).
+
+I cartelli sono disegnati apposta per questa mappa: non sono quelli ufficiali.
+
+## Aggiungere le aree del tuo Comune
+
+1. Cerca il piano di protezione civile sul sito del Comune e controlla che la licenza permetta di usarne i dati in OpenStreetMap. In alternativa mappa i cartelli che vedi sul posto.
+2. Su [openstreetmap.org](https://www.openstreetmap.org) aggiungi il tag al parco, parcheggio o campo che esiste già, senza disegnare un'area nuova. La stessa area può avere più funzioni.
+3. Mappa il cartello a parte, come punto: `man_made=sign` più lo stesso tag, con `ref` e `operator` se ci sono.
+
+I tag delle aree vengono dalla proposta [Civil Protection Areas](https://wiki.openstreetmap.org/wiki/Proposal:Civil_Protection_Areas), approvata a marzo 2026.
+
+## Per chi sviluppa
+
+È un solo file HTML con Leaflet, senza build. I dati arrivano da Overpass, la ricerca da Nominatim. Le zone già viste restano salvate nel browser per quando i server non rispondono.
+
+```bash
+python -m http.server 8000   # poi apri http://localhost:8000
+node test.mjs                # controlla tag, cartelli e traduzioni
+```
+
+## English
+
+Map of assembly points, civil protection areas and other emergency features from OpenStreetMap, in Italian and English. Search any place or postcode, turn each type on or off, and click a sign to see what it means and its tags. Zoom in to 14 or more to see hospitals, defibrillators, hydrants and the rest.
+
+To add missing areas, put the tag from the table above on the park, car park or pitch that is already mapped. The data may be incomplete: in an emergency, follow the authorities and your local emergency plan.
 
 ---
 
-<details>
-<summary>🇬🇧 <b>English</b></summary>
-
-<br>
-
-**Emergenza CPA** shows civil protection emergency areas (waiting, shelter, staging, logistics) from OpenStreetMap on a fast, mobile-friendly map. Search any city or postal code worldwide, filter by type, tap an area for details. Single HTML file, no backend, data via Overpass API with automatic fallback across servers.
-
-Missing areas in your town? Add them to OpenStreetMap using the tags in the legend above.
-
-</details>
-
-<div align="center">
-<sub>Dati © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</sub>
-</div>
+Dati © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL

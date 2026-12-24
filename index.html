@@ -3,518 +3,920 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Civil Protection Areas - OSM</title>
-    
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <title>Emergenza CPA: punti di raccolta e aree di protezione civile</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2300804a'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='32' cy='19' r='6'/%3E%3Cpath d='M26 27h12a3 3 0 0 1 3 3v14h-4v10H27V44h-4V30a3 3 0 0 1 3-3zM8 27l10 5-10 5zM56 27l-10 5 10 5z'/%3E%3C/g%3E%3C/svg%3E">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700&display=swap">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 
     <style>
         :root {
-            --navy: #0e1b33;
-            --navy-2: #1d3461;
-            --accent: #ff6a13;
-            --glass: rgba(255, 255, 255, 0.84);
-            --line: rgba(15, 23, 42, 0.08);
-            --ink: #0f172a;
-            --muted: #64748b;
-            --ease-out: cubic-bezier(.2, .8, .2, 1);
-            --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
-        }
-        body, html { height: 100%; margin: 0; padding: 0; overflow: hidden; }
-        body { font-family: 'Barlow', system-ui, sans-serif; color: var(--ink); background: #e5e7eb; }
-        #map { height: 100vh; width: 100%; z-index: 1; background: #eef1f4; }
-        .font-cond { font-family: 'Barlow Condensed', 'Barlow', sans-serif; letter-spacing: .02em; }
-
-        /* Tiles leggermente desaturate: le aree colorate risaltano */
-        .leaflet-tile-pane { filter: saturate(.7) contrast(1.03) brightness(1.02); }
-
-        /* --- Superfici vetro --- */
-        .glass {
-            background: var(--glass);
-            backdrop-filter: blur(14px) saturate(1.6);
-            -webkit-backdrop-filter: blur(14px) saturate(1.6);
-            border: 1px solid rgba(255,255,255,.7);
-            box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 10px 30px -10px rgba(14,27,51,.35), 0 2px 6px rgba(14,27,51,.08);
+            color-scheme: light;
+            --bg: #fff;
+            --text: #1d1f21;
+            --muted: #5c6166;
+            --rule: #d5d8db;
+            --field: #8a9096;
+            --link: #0b57a4;
+            --safety-green: #00804a;
         }
 
-        /* --- Entrata iniziale scaglionata --- */
-        .enter { animation: enter .6s var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
-        @keyframes enter { from { opacity: 0; transform: translateY(-14px) scale(.97); } }
+        body.dark-theme {
+            color-scheme: dark;
+            --bg: #202224;
+            --text: #ececea;
+            --muted: #a8adb2;
+            --rule: #3b3f43;
+            --field: #747a80;
+            --link: #8bbcf2;
+        }
 
-        /* --- Pannelli: pop in / pop out --- */
-        .panel { transform-origin: top right; }
-        .panel:not(.hidden) { animation: pop-in .32s var(--ease-spring) both; }
-        .panel.is-closing { animation: pop-out .18s ease-in forwards; }
-        @keyframes pop-in { from { opacity: 0; transform: translateY(-8px) scale(.94); } }
-        @keyframes pop-out { to { opacity: 0; transform: translateY(-6px) scale(.96); } }
-        #search-help-box { transform-origin: top center; }
+        * { box-sizing: border-box; }
 
-        #loader:not(.hidden) { animation: rise .35s var(--ease-spring) both; }
-        #loader.is-closing { animation: sink .2s ease-in forwards; }
-        @keyframes rise { from { opacity: 0; transform: translate(-50%, 20px) scale(.9); } to { transform: translate(-50%, 0); } }
-        @keyframes sink { from { transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 16px) scale(.95); } }
-        .loader-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 40%; border-radius: 2px;
-            background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: sweep 1.2s ease-in-out infinite; }
-        @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+        html, body { height: 100%; }
 
-        /* --- Ricerca --- */
-        .search-shell { transition: box-shadow .25s var(--ease-out), transform .25s var(--ease-out); }
-        .search-shell:focus-within { transform: translateY(1px) scale(1.015);
-            box-shadow: 0 0 0 3px rgba(255,106,19,.25), 0 14px 34px -10px rgba(14,27,51,.45); }
-        .search-shell:focus-within .search-ic { color: var(--accent); transform: rotate(-10deg) scale(1.1); }
-        .search-ic { transition: color .2s, transform .3s var(--ease-spring); }
-        .go-btn { background: linear-gradient(135deg, var(--accent), #ff8f3d); transition: transform .2s var(--ease-spring), box-shadow .2s; box-shadow: 0 4px 12px -2px rgba(255,106,19,.55); }
-        .go-btn:hover { transform: translateX(2px) scale(1.06); }
-        .go-btn:active { transform: scale(.92); }
-        .go-btn.is-busy svg { animation: refresh-spin .9s linear infinite; }
+        body {
+            margin: 0;
+            display: flex;
+            background: var(--bg);
+            color: var(--text);
+            font: 400 15px/1.4 Overpass, 'Segoe UI', Arial, sans-serif;
+        }
 
-        /* --- Bottoni flottanti --- */
-        .fab { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 9999px; color: var(--navy);
-            transition: transform .25s var(--ease-spring), box-shadow .25s, background-color .2s, color .2s; }
-        .fab:hover { transform: translateY(-2px) scale(1.06); }
-        .fab:active { transform: scale(.92); }
-        .fab:focus-visible, .go-btn:focus-visible { outline: 3px solid rgba(255,106,19,.6); outline-offset: 2px; }
-        .fab.is-active { background: var(--navy); color: #fff; border-color: var(--navy); }
-        .fab-primary { background: linear-gradient(135deg, var(--navy-2), var(--navy)); color: #fff; border: 1px solid rgba(255,255,255,.12);
-            box-shadow: 0 10px 24px -8px rgba(14,27,51,.7); }
-        .fab-primary:hover svg { transform: rotate(60deg); }
-        .fab svg { transition: transform .4s var(--ease-spring); }
-        .refresh-icon-spin { animation: refresh-spin 1s linear infinite; }
-        @keyframes refresh-spin { to { transform: rotate(360deg); } }
-        .fab.is-locating { animation: locating 1.2s ease-out infinite; }
-        @keyframes locating { 0% { box-shadow: 0 0 0 0 rgba(37,99,235,.45); } 100% { box-shadow: 0 0 0 16px rgba(37,99,235,0); } }
+        #panel {
+            width: 340px;
+            flex: none;
+            padding: 12px 16px 16px;
+            overflow-y: auto;
+            border-right: 1px solid var(--rule);
+        }
 
-        /* --- Legenda --- */
-        .legend-row { display: flex; align-items: center; gap: .7rem; padding: .55rem .6rem; border-radius: .75rem; cursor: pointer;
-            transition: background-color .2s, opacity .25s, transform .2s var(--ease-out); }
-        .legend-row:hover { background: rgba(14,27,51,.05); transform: translateX(-2px); }
-        .legend-row .swatch { width: 14px; height: 14px; border-radius: 4px; background: var(--c); flex: none;
-            box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); transition: transform .3s var(--ease-spring), filter .25s, opacity .25s; }
-        .legend-row:hover .swatch { transform: rotate(45deg) scale(1.1); }
-        .legend-row .label { transition: opacity .25s; }
-        .legend-row .count { font: 500 11px 'JetBrains Mono', monospace; color: var(--muted); background: rgba(14,27,51,.06);
-            padding: 1px 7px; border-radius: 9999px; min-width: 26px; text-align: center; }
-        .count.bump { animation: bump .45s var(--ease-spring); }
-        @keyframes bump { 40% { transform: scale(1.35); background: var(--accent); color: #fff; } }
-        .legend-row .switch { position: relative; width: 30px; height: 18px; border-radius: 9999px; background: #cbd5e1; transition: background-color .25s; flex: none; }
-        .legend-row .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 9999px; background: #fff;
-            box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .3s var(--ease-spring); }
-        .legend-row input:checked ~ .switch { background: var(--navy); }
-        .legend-row input:checked ~ .switch::after { transform: translateX(12px); }
-        .legend-row input:not(:checked) ~ .swatch { filter: grayscale(1); opacity: .45; transform: scale(.8); }
-        .legend-row input:not(:checked) ~ .label { opacity: .5; text-decoration: line-through; }
-        .legend-row input:focus-visible ~ .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+        #map {
+            flex: 1;
+            min-width: 0;
+            z-index: 0;
+            background: var(--bg);
+            font-family: inherit;
+        }
 
-        /* --- Info box --- */
-        .tag-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; line-height: 1.1; color: var(--navy); margin-bottom: 6px; }
-        .tag-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: .75rem; padding: .35rem 0; border-bottom: 1px dashed var(--line);
-            animation: enter .35s var(--ease-out) backwards; animation-delay: calc(var(--i) * 25ms); }
-        .tag-row .k { color: var(--muted); font: 400 10px 'JetBrains Mono', monospace; word-break: break-all; }
-        .tag-row .v { color: var(--ink); font-size: 12px; font-weight: 500; text-align: right; word-break: break-word; }
-        .scroll-soft::-webkit-scrollbar { width: 6px; }
-        .scroll-soft::-webkit-scrollbar-thumb { background: rgba(14,27,51,.18); border-radius: 9999px; }
+        .dark-basemap-tiles {
+            filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.85);
+        }
 
-        /* --- Aree poligonali (SVG) --- */
-        path.cpa-area { animation: area-in .7s var(--ease-out) both; transition: fill-opacity .2s, stroke-width .2s; }
-        path.cpa-area:hover { fill-opacity: .6; stroke-width: 4.5; }
-        path.cpa-area.is-selected { stroke-width: 4.5; stroke-dasharray: 10 7; fill-opacity: .55; animation: march .8s linear infinite; }
-        @keyframes area-in { from { opacity: 0; } }
-        @keyframes march { to { stroke-dashoffset: -17; } }
+        a { color: var(--link); }
+        :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
-        /* --- Cartelli: punto pulsante --- */
-        .cpa-sign { background: none; border: 0; }
-        .cpa-sign .dot, .cpa-sign .ring { position: absolute; inset: 0; border-radius: 9999px; background: var(--c); }
-        .cpa-sign .dot { inset: 3px; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); transition: transform .25s var(--ease-spring); }
-        .cpa-sign:hover .dot { transform: scale(1.3); }
-        .cpa-sign .ring { animation: ping 2.2s ease-out infinite; }
-        @keyframes ping { 0% { transform: scale(.6); opacity: .55; } 80%, 100% { transform: scale(2.2); opacity: 0; } }
+        /* Titolo come un cartello di sicurezza: fondo verde, filetto bianco interno */
+        .title-sign {
+            margin: 0 -4px 14px;
+            padding: 12px 14px 9px;
+            border: 3px solid var(--safety-green);
+            border-radius: 8px;
+            background: var(--safety-green);
+            box-shadow: inset 0 0 0 2px #fff;
+            color: #fff;
+        }
+        h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.1; }
+        .title-sign p { margin: 2px 0 0; font-size: 14px; }
+        .title-sign.alt {
+            background: linear-gradient(#5bcefa 20%, #f5a9b8 20% 40%, #fff 40% 60%, #f5a9b8 60% 80%, #5bcefa 80%);
+            color: #1d1f21;
+        }
 
-        /* --- Posizione utente --- */
-        .user-loc { background: none; border: 0; }
-        .user-loc .dot { position: absolute; inset: 4px; border-radius: 9999px; background: #2563eb; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(37,99,235,.6); }
-        .user-loc .ring { position: absolute; inset: 0; border-radius: 9999px; background: rgba(37,99,235,.35); animation: ping 2s ease-out infinite; }
+        h2 { margin: 20px 0 6px; font-size: 16px; font-weight: 700; }
 
-        /* --- Popup Leaflet --- */
-        .leaflet-popup-content-wrapper { border-radius: 16px; padding: 0; overflow: hidden; box-shadow: 0 18px 40px -12px rgba(14,27,51,.45); }
-        .leaflet-popup-content { margin: 0; font-family: 'Barlow', sans-serif; }
-        .leaflet-popup-content-wrapper, .leaflet-popup-tip-container { animation: popup-in .3s var(--ease-spring) both; transform-origin: bottom center; }
-        @keyframes popup-in { from { opacity: 0; transform: translateY(8px) scale(.92); } }
-        .leaflet-container a.leaflet-popup-close-button { top: 8px; right: 8px; color: #94a3b8; transition: color .2s, transform .2s; }
-        .leaflet-container a.leaflet-popup-close-button:hover { color: var(--ink); transform: rotate(90deg); }
-        .popup-card { border-top: 4px solid var(--c); padding: 12px 14px; min-width: 200px; }
-        .popup-kicker { display: inline-flex; align-items: center; gap: 6px; font: 700 10px 'Barlow Condensed', sans-serif; letter-spacing: .08em; text-transform: uppercase;
-            color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); padding: 2px 8px; border-radius: 9999px; }
-        .popup-kicker::before { content: ''; width: 6px; height: 6px; border-radius: 9999px; background: var(--c); }
-        .popup-title { display: block; font: 700 17px/1.15 'Barlow Condensed', sans-serif; color: var(--navy); margin: 6px 0 4px; }
-        .popup-meta { font-size: 12px; color: #475569; }
-        .popup-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-weight: 600; font-size: 12px; color: var(--navy-2) !important; transition: gap .2s, color .2s; }
-        .popup-link:hover { gap: 8px; color: var(--accent) !important; }
+        #search-form { display: flex; gap: 6px; }
 
-        /* --- Zoom control --- */
-        .leaflet-bar { border: 0 !important; border-radius: 14px !important; overflow: hidden; }
-        .leaflet-bar a { width: 40px !important; height: 40px !important; line-height: 40px !important; color: var(--navy) !important;
-            background: var(--glass) !important; backdrop-filter: blur(12px); border-bottom-color: var(--line) !important; transition: background-color .2s; }
-        .leaflet-bar a:hover { background: #fff !important; }
-        .leaflet-control-zoom { box-shadow: 0 10px 30px -10px rgba(14,27,51,.35) !important; margin-bottom: 32px !important; }
-        .leaflet-control-attribution { background: rgba(255,255,255,.7) !important; backdrop-filter: blur(8px); border-radius: 8px 0 0 0; }
+        input[type="search"], select, button {
+            height: 40px;
+            border: 1px solid var(--field);
+            border-radius: 4px;
+            background: var(--bg);
+            color: var(--text);
+            font: inherit;
+        }
+        input[type="search"] { flex: 1; min-width: 0; padding: 0 10px; font-size: 16px; }
+        select { height: 34px; padding: 0 6px; }
+        button { width: 40px; flex: none; padding: 0; display: grid; place-items: center; cursor: pointer; }
+        button:hover { border-color: var(--link); color: var(--link); }
+        button:disabled { opacity: .5; cursor: progress; }
+        button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-        /* --- Toast --- */
-        #toast { transform: translate(-50%, -12px); opacity: 0; transition: opacity .25s, transform .35s var(--ease-spring); pointer-events: none; }
-        #toast.show { transform: translate(-50%, 0); opacity: 1; }
+        #status-text { min-height: 21px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+        #details > summary { display: none; }
+
+        .option { display: flex; align-items: center; justify-content: space-between; min-height: 38px; }
+        input[type="checkbox"] { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--safety-green); }
+        .note { margin: 0; font-size: 14px; color: var(--muted); }
+
+        /* Legenda: gruppi apribili, ogni tipo si accende e si spegne */
+        .group { position: relative; border-bottom: 1px solid var(--rule); }
+        .group summary { padding: 9px 70px 9px 0; font-weight: 600; cursor: pointer; }
+        .group ul, .tag-guide { list-style: none; margin: 0; padding: 0 0 8px; }
+        .group label { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+        .group label .name { flex: 1; min-width: 0; }
+        .group label .sign { width: 28px; }
+        .group .all { position: absolute; top: 11px; right: 0; }
+        .count { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+        .group summary .count { position: absolute; top: 9px; right: 28px; font-weight: 400; }
+
+        .tag-guide { margin-top: 8px; font-size: 14px; }
+        .tag-guide li { display: flex; gap: 12px; padding: 7px 0; }
+        .tag-guide .sign { width: 44px; flex: none; align-self: flex-start; }
+        .tag-guide div { min-width: 0; }
+        code { font: 600 13px/1.4 Overpass, 'Segoe UI', Arial, sans-serif; overflow-wrap: anywhere; }
+
+        /* Cartelli */
+        .sign { display: block; height: auto; fill: var(--ink); }
+        .sign .cut { fill: var(--plate); }
+        .sign .line { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+        .sign .thin { stroke-width: 2.6; }
+        .sign .wide { stroke-width: 7; }
+        .sign .cut-line { stroke: var(--plate); }
+        .sign .ring { stroke: var(--plate); stroke-width: 2.5; }
+        .sign-marker { display: flex; }
+        .sign-marker .sign { flex: 1; min-width: 0; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .4)); }
+
+        /* Popup */
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--bg); color: var(--text); }
+        .leaflet-popup-content-wrapper { border-radius: 6px; }
+        .leaflet-popup-content { margin: 14px 16px; font: 15px/1.4 Overpass, 'Segoe UI', Arial, sans-serif; }
+        .leaflet-popup-content h2 { margin: 0 20px 8px 0; font-size: 17px; line-height: 1.25; }
+        .leaflet-container p { margin: 8px 0 0; }
+        .leaflet-container .role { display: flex; gap: 12px; margin: 0 0 10px; }
+        .role .sign { width: 52px; flex: none; align-self: flex-start; }
+        .leaflet-container .role p { margin: 0; }
+        .leaflet-container .advice { padding-left: 10px; border-left: 3px solid #e07800; }
+        .popup-tags { max-height: 170px; margin: 10px 0 12px; padding-right: 8px; overflow-y: auto; }
+        .popup-tags table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .popup-tags th, .popup-tags td { padding: 5px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+        .popup-tags th { padding-right: 12px; font-weight: 600; overflow-wrap: break-word; }
+        .popup-tags td { text-align: right; }
+        .leaflet-container a.osm-link { color: var(--link); font-weight: 600; }
+        .leaflet-container .role a { color: var(--link); }
+
+        /* Controlli Leaflet a tema */
+        .leaflet-bar a, .leaflet-bar a:hover, .leaflet-bar a.leaflet-disabled { background: var(--bg); color: var(--text); border-color: var(--rule); }
+        .leaflet-container .leaflet-control-attribution, .leaflet-control-scale-line { background: var(--bg); color: var(--muted); text-shadow: none; }
+        .leaflet-container .leaflet-control-attribution a { color: var(--link); }
+
+        .loc-marker { border: 3px solid #fff; border-radius: 50%; background: #2b78e0; box-shadow: 0 0 0 1px #1d1f21; }
+
+        /* Schermi stretti: pannello in alto, il resto si apre sopra la mappa */
+        @media (max-width: 700px) {
+            body { flex-direction: column; }
+            #panel { position: relative; z-index: 1; width: auto; padding: 8px 12px; overflow: visible; border-right: 0; border-bottom: 1px solid var(--rule); }
+            .title-sign { margin: 0 0 8px; padding: 7px 12px 4px; }
+            h1 { font-size: 19px; }
+            .title-sign p { display: none; }
+            #status-text { margin-top: 6px; padding-right: 130px; }
+            #details > summary { display: block; position: absolute; right: 12px; bottom: 0; padding: 10px 0; color: var(--link); font-size: 14px; font-weight: 600; cursor: pointer; }
+            .details-body { position: absolute; top: 100%; left: 0; right: 0; max-height: 65vh; max-height: 65dvh; padding: 0 12px 16px; overflow-y: auto; background: var(--bg); border-bottom: 1px solid var(--rule); }
+            .details-body h2:first-child { margin-top: 12px; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Barra di caricamento (non blocca interazioni mappa) -->
-    <div id="loader" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-[1200] hidden pointer-events-none">
-        <div class="relative overflow-hidden bg-[#0e1b33]/90 text-white pl-2.5 pr-5 py-2.5 rounded-full shadow-2xl flex items-center gap-3 border border-white/10 backdrop-blur-md">
-            <span class="grid place-items-center w-7 h-7 rounded-full bg-white/10">
-                <i data-lucide="radar" class="w-4 h-4 refresh-icon-spin text-[#ff8f3d]"></i>
-            </span>
-            <p id="loader-text" class="text-xs md:text-sm font-semibold" data-i18n="loading" aria-live="polite">Caricamento...</p>
-            <span class="loader-bar"></span>
-        </div>
-    </div>
+    <div id="panel">
+        <header class="title-sign">
+            <h1 data-i18n="name"></h1>
+            <p data-i18n="tagline"></p>
+        </header>
 
-    <!-- Toast (sostituisce alert) -->
-    <div id="toast" role="status" aria-live="polite" class="fixed top-20 left-1/2 z-[1300] glass rounded-full px-4 py-2 text-sm font-semibold flex items-center gap-2">
-        <i data-lucide="alert-triangle" class="w-4 h-4 text-[#ff6a13]"></i><span id="toast-text"></span>
-    </div>
+        <form id="search-form" role="search">
+            <input type="search" id="search-box" autocomplete="off">
+            <button data-i18n-label="search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            </button>
+            <button type="button" id="gps-btn" data-i18n-label="myLocation">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+            </button>
+            <button type="button" id="refresh-btn" data-i18n-label="refresh">
+                <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg>
+            </button>
+        </form>
+        <p id="status-text" aria-live="polite"></p>
 
-    <!-- Barra di Ricerca Superiore -->
-    <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[1001] w-[92%] max-w-md">
-        <div class="search-shell enter glass rounded-full flex items-center pl-4 pr-1.5 py-1.5">
-            <i data-lucide="search" class="search-ic text-slate-400 w-5 h-5 mr-2 shrink-0"></i>
-            <input type="text" id="search-input" data-i18n-placeholder="search_placeholder" placeholder="Cerca località..."
-                   class="flex-1 min-w-0 bg-transparent border-none focus:outline-none text-[15px] text-slate-800 placeholder:text-slate-400 py-1.5">
-            <button id="search-btn" onclick="searchLocation()" class="go-btn text-white w-9 h-9 grid place-items-center rounded-full ml-2 shrink-0" aria-label="Cerca">
-                <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-        </div>
-        <div id="search-help-box" class="panel mt-2 px-4 py-2.5 rounded-2xl glass text-xs text-slate-600 hidden flex gap-2">
-            <i data-lucide="lightbulb" class="w-4 h-4 text-[#ff6a13] shrink-0 mt-px"></i>
-            <span data-i18n="search_help">Ricerca globale: città o CAP. Per CAP ambigui aggiungi paese ISO2 (es. 42015 it, 90210 us, 28013 es).</span>
-        </div>
-    </div>
+        <details id="details" open>
+            <summary data-i18n="legendAndOptions"></summary>
+            <div class="details-body">
+                <h2 data-i18n="legend"></h2>
+                <div id="legend"></div>
+                <p class="note" style="margin-top:10px" data-i18n="disclaimer"></p>
 
-    <!-- Pulsanti laterali + pannelli -->
-    <div class="fixed top-40 md:top-20 right-4 z-[1000] flex flex-col items-end gap-3">
-        <div class="flex flex-col gap-2.5">
-            <button id="layers-btn" onclick="toggleLayersPanel()" class="fab glass enter" style="--d:80ms" title="Mostra/Nascondi layers" aria-label="Layers">
-                <i data-lucide="layers" class="w-5 h-5"></i>
-            </button>
-            <button onclick="fetchData(true)" class="fab fab-primary enter" style="--d:140ms" title="Aggiorna area" aria-label="Aggiorna area">
-                <i id="refresh-icon" data-lucide="refresh-cw" class="w-5 h-5"></i>
-            </button>
-            <button id="info-btn" onclick="toggleInfoPanel()" class="fab glass enter" style="--d:200ms" title="Mostra/Nascondi dettagli" aria-label="Info">
-                <i data-lucide="info" class="w-5 h-5"></i>
-            </button>
-        </div>
+                <h2 data-i18n="settings"></h2>
+                <label class="option"><span data-i18n="language"></span>
+                    <select id="lang-select">
+                        <option value="it" lang="it">Italiano</option>
+                        <option value="en" lang="en">English</option>
+                    </select>
+                </label>
+                <label class="option"><span data-i18n="basemap"></span>
+                    <select id="basemap-select">
+                        <option value="street" data-i18n="street" selected></option>
+                        <option value="dark" data-i18n="dark"></option>
+                        <option value="light" data-i18n="light"></option>
+                        <option value="satellite" data-i18n="satellite"></option>
+                    </select>
+                </label>
+                <label class="option"><span data-i18n="darkPanel"></span> <input type="checkbox" id="theme-toggle"></label>
 
-        <div id="layers-panel" class="panel glass p-4 rounded-2xl w-72 hidden">
-            <div class="flex items-center gap-3 mb-3">
-                <span class="grid place-items-center w-10 h-10 rounded-xl text-white shadow-lg" style="background:linear-gradient(135deg,#ff8f3d,#ff6a13)">
-                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
-                </span>
-                <div>
-                    <h1 class="font-cond text-xl leading-none font-bold text-[#0e1b33] uppercase" data-i18n="title">Emergenza CPA</h1>
-                    <p class="text-[11px] text-slate-500 mt-1">OpenStreetMap · Overpass</p>
-                </div>
+                <h2 data-i18n="guideTitle"></h2>
+                <p class="note" data-i18n="guideIntro"></p>
+                <ul id="tag-guide" class="tag-guide"></ul>
+                <p class="note"><span data-i18n="source"></span>
+                    <a href="https://wiki.openstreetmap.org/wiki/Proposal:Civil_Protection_Areas" target="_blank" rel="noopener" data-i18n="proposal"></a>,
+                    <a href="https://wiki.openstreetmap.org/wiki/Emergency_facilities_and_amenities" target="_blank" rel="noopener" data-i18n="wikiPage"></a></p>
             </div>
-
-            <p class="font-cond text-[11px] font-bold text-slate-400 mb-1 px-1 uppercase tracking-widest" data-i18n="legend_title">Legenda Aree:</p>
-            <div class="text-sm">
-                <label class="legend-row">
-                    <input type="checkbox" checked class="filter-check sr-only" value="waiting">
-                    <span class="swatch" style="--c:#22c55e"></span>
-                    <span class="label flex-1 font-medium text-slate-700" data-i18n="waiting">Attesa</span>
-                    <span class="count" data-count="waiting">0</span>
-                    <span class="switch"></span>
-                </label>
-                <label class="legend-row">
-                    <input type="checkbox" checked class="filter-check sr-only" value="camp">
-                    <span class="swatch" style="--c:#dc2626"></span>
-                    <span class="label flex-1 font-medium text-slate-700" data-i18n="camp">Ricovero</span>
-                    <span class="count" data-count="camp">0</span>
-                    <span class="switch"></span>
-                </label>
-                <label class="legend-row">
-                    <input type="checkbox" checked class="filter-check sr-only" value="staging">
-                    <span class="swatch" style="--c:#eab308"></span>
-                    <span class="label flex-1 font-medium text-slate-700" data-i18n="staging">Ammassamento</span>
-                    <span class="count" data-count="staging">0</span>
-                    <span class="switch"></span>
-                </label>
-                <label class="legend-row">
-                    <input type="checkbox" checked class="filter-check sr-only" value="logistic">
-                    <span class="swatch" style="--c:#9333ea"></span>
-                    <span class="label flex-1 font-medium text-slate-700" data-i18n="logistic">Logistica</span>
-                    <span class="count" data-count="logistic">0</span>
-                    <span class="switch"></span>
-                </label>
-            </div>
-        </div>
-
-        <div id="info-box" class="panel glass p-4 rounded-2xl w-72 hidden">
-            <div class="flex justify-between items-center mb-2">
-                <span class="font-cond text-[11px] font-bold text-slate-400 uppercase tracking-widest" data-i18n="details_title">Dettagli Poligono</span>
-                <button onclick="closeInfoBox()" class="w-7 h-7 grid place-items-center rounded-full text-slate-400 hover:text-slate-800 hover:bg-slate-900/5 transition hover:rotate-90" aria-label="Chiudi">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div id="info-content" class="scroll-soft max-h-56 overflow-y-auto pr-1"></div>
-        </div>
-    </div>
-
-    <div class="fixed bottom-8 left-4 z-[1000]">
-        <button id="locate-btn" onclick="locateUser()" class="fab glass enter" style="--d:260ms; color:#2563eb" title="La mia posizione" aria-label="La mia posizione">
-            <i data-lucide="locate-fixed" class="w-5 h-5"></i>
-        </button>
+        </details>
     </div>
 
     <div id="map"></div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script>
-        // --- LOGICA MULTILINGUA ---
-        const dictionary = {
+        const LANGS = {
             it: {
-                loading: "Caricamento dati in corso...",
-                search_placeholder: "Cerca città, CAP o postcode (es: Roma, 42015, 90210 us)...",
-                search_help: "Ricerca globale: città o CAP/postcode. Per codici ambigui aggiungi il paese ISO2 (es. 42015 it, 90210 us, 28013 es).",
-                title: "Emergenza CPA",
-                refresh_btn: "Aggiorna in quest'area",
-                legend_title: "Legenda Aree:",
-                waiting: "Attesa (Waiting)",
-                camp: "Ricovero (camp)",
-                staging: "Ammassamento (Staging)",
-                logistic: "Logistica (Entry)",
-                details_title: "Dettagli Poligono",
-                not_found: "Località non trovata.",
-                search_error: "Errore durante la ricerca. Riprova.",
-                no_data: "Nessuna area di emergenza mappata qui.",
-                load_error: "Server OSM (Overpass) non raggiungibili. Riprova tra poco.",
-                osm_link: "Apri in OSM ↗",
-                capacity: "Capacità",
-                operator: "Gestore"
+                name: "Emergenza CPA",
+                title: "Emergenza CPA: punti di raccolta e aree di protezione civile",
+                tagline: "Dove andare e chi ti aiuta",
+                search: "Cerca",
+                searchPlaceholder: "Città o CAP",
+                searchHint: "Se il CAP esiste in più paesi aggiungi la sigla, per esempio 42015 it",
+                myLocation: "La mia posizione",
+                refresh: "Ricarica i dati di questa zona",
+                legendAndOptions: "Legenda e opzioni",
+                legend: "Legenda",
+                showAll: "Mostra o nascondi tutto il gruppo",
+                disclaimer: "I dati li inseriscono dei volontari e possono mancare. In emergenza segui le autorità e il piano di protezione civile del tuo Comune.",
+                settings: "Impostazioni",
+                language: "Lingua",
+                basemap: "Sfondo",
+                street: "Stradale",
+                dark: "Scuro",
+                light: "Chiaro",
+                satellite: "Satellite",
+                darkPanel: "Pannello scuro",
+                zoomInLabel: "Ingrandisci",
+                zoomOutLabel: "Riduci",
+                guideTitle: "Quale tag usare",
+                guideIntro: "Il tag va sul parco, parcheggio o campo che esiste già, senza disegnare un'area nuova. La stessa area può avere più funzioni. Il cartello si mappa a parte, come punto: man_made=sign più lo stesso tag.",
+                source: "Fonte:",
+                proposal: "proposta Civil Protection Areas",
+                wikiPage: "wiki OSM sulle emergenze",
+                zoomIn: "Avvicina la mappa per vedere le aree",
+                fetching: "Carico i dati da OpenStreetMap…",
+                found: "Aree e punti di raccolta: {a}. Altro: {n}",
+                foundAreas: "Aree e punti di raccolta: {a}. Avvicina la mappa per vedere il resto",
+                stale: "Dati salvati il {date}, OpenStreetMap non risponde",
+                serverBusy: "OpenStreetMap non risponde, riprovo tra 15 secondi",
+                signpost: "Cartello",
+                wiki: "Pagina wiki del tag",
+                oldTag: "{old} è un tag superato: oggi si usa {new}.",
+                erYes: "Ha il pronto soccorso.",
+                erNo: "Non ha il pronto soccorso.",
+                suitable: "Adatto in caso di: {list}.",
+                unsuitable: "Non adatto in caso di: {list}.",
+                offers: "Se attivato, qui trovi: {list}.",
+                osmLink: "Apri su OpenStreetMap",
+                searching: "Cerco…",
+                notFound: "Nessun luogo trovato",
+                searchError: "Ricerca non riuscita, riprova",
+                locating: "Cerco la tua posizione…",
+                locationError: "Posizione non disponibile",
+                alt: "I diritti trans sono diritti umani",
+                hazards: { earthquake: "terremoto", fire: "incendio", flood: "alluvione", hurricane: "uragano", landslide: "frana", storm_surge: "mareggiata", tornado: "tornado", tsunami: "tsunami" },
+                services: { information: "informazioni", alert: "chiamata dei soccorsi", electricity: "corrente per apparecchi medici", drinking_water: "acqua potabile", shelter: "riparo", healthcare: "assistenza medica", first_aid: "primo soccorso" },
+                groups: {
+                    areas: "Punti di raccolta e protezione civile",
+                    medical: "Soccorso sanitario",
+                    fire: "Antincendio",
+                    water: "Sicurezza in acqua",
+                    rescue: "Squadre di soccorso",
+                    other: "Altro"
+                },
+                types: {
+                    waiting: ["Area di attesa", "Dove la popolazione del quartiere si raduna dopo l'evacuazione e aspetta istruzioni. È scelta prima, nel piano di protezione civile. Non sono garantiti acqua o viveri."],
+                    assembly: ["Punto di raccolta", "Dove ritrovarsi uscendo da un singolo edificio o complesso, per esempio una scuola o un'azienda."],
+                    help: ["Punto di aiuto", "Dove andare a chiedere informazioni, chiamare i soccorsi o ricevere assistenza durante un disastro. Funziona solo quando viene attivato."],
+                    camp: ["Area di ricovero", "Spazio all'aperto dove montare tende o container per ospitare gli sfollati."],
+                    shelter: ["Edificio di accoglienza", "Scuola, palestra o altro edificio che in emergenza ospita gli sfollati."],
+                    staging: ["Area di ammassamento", "Dove si radunano i soccorritori con mezzi e materiali. Non è un posto dove andare a chiedere aiuto."],
+                    logistic: ["Accesso logistico", "Strada o ingresso riservato ai mezzi di soccorso in emergenza."],
+                    hospital: ["Ospedale"],
+                    ambulance: ["Postazione ambulanze"],
+                    aed: ["Defibrillatore"],
+                    landing: ["Atterraggio elicotteri", "Area piana scelta per far atterrare un elicottero in emergenza."],
+                    er: ["Ingresso del pronto soccorso"],
+                    firestation: ["Vigili del fuoco"],
+                    ladder: ["Area per autoscala", "Spazio da lasciare libero per i mezzi dei vigili del fuoco."],
+                    inlet: ["Attacco autopompa", "Da qui i vigili del fuoco pompano acqua nell'impianto dell'edificio."],
+                    alarm: ["Allarme antincendio"],
+                    extinguisher: ["Estintore"],
+                    flapper: ["Flabello antincendio", "Attrezzo per battere piccoli incendi di erba e brughiera."],
+                    hose: ["Manichetta antincendio"],
+                    hydrant: ["Idrante"],
+                    firepoint: ["Postazione antincendio", "Pannello con estintori e attrezzi."],
+                    sand: ["Sabbia antincendio"],
+                    tank: ["Serbatoio antincendio"],
+                    pond: ["Bacino antincendio"],
+                    suction: ["Punto di aspirazione", "Dove i vigili del fuoco prelevano acqua da un fiume o un lago."],
+                    fireequip: ["Attrezzatura antincendio", "Container o rimorchio con il materiale per gli incendi boschivi."],
+                    lookout: ["Torretta di avvistamento"],
+                    lifeguard: ["Bagnino"],
+                    ring: ["Salvagente"],
+                    throwbag: ["Sacca da lancio", "Corda da lanciare a chi è in difficoltà in acqua."],
+                    buoy: ["Boa di salvataggio"],
+                    airrescue: ["Elisoccorso"],
+                    disaster: ["Base di protezione civile"],
+                    mountain: ["Soccorso alpino"],
+                    waterrescue: ["Soccorso in acqua"],
+                    rescuestation: ["Stazione di soccorso"],
+                    access: ["Punto di soccorso numerato", "Se chiedi aiuto, comunica il numero scritto sul cartello: i soccorsi sapranno dove sei."],
+                    kit: ["Cassetta di primo soccorso"],
+                    stretcher: ["Cassa con barella", "Barella e materiale di primo soccorso in montagna o in zone isolate."],
+                    phone: ["Telefono di emergenza"],
+                    siren: ["Sirena di allarme"],
+                    shower: ["Doccia di emergenza"],
+                    water: ["Acqua potabile di emergenza"]
+                }
             },
             en: {
-                loading: "Loading data...",
-                search_placeholder: "Search city or postal code (e.g., London, 10001, 90210 us)...",
-                search_help: "Global search: city or ZIP/postal code. For ambiguous codes add ISO2 country (e.g., 42015 it, 90210 us, 28013 es).",
-                title: "Emergency CPA",
-                refresh_btn: "Refresh this area",
-                legend_title: "Legend:",
-                waiting: "Waiting Area",
-                camp: "camp Area",
-                staging: "Staging Area",
-                logistic: "Logistic Entry",
-                details_title: "Polygon Details",
-                not_found: "Location not found.",
-                search_error: "Search failed. Please try again.",
-                no_data: "No emergency areas mapped here.",
-                load_error: "OSM servers (Overpass) unreachable. Try again shortly.",
-                osm_link: "Open in OSM ↗",
-                capacity: "Capacity",
-                operator: "Operator"
-            }
-        };
-
-        const currentLang = navigator.language.startsWith('it') ? 'it' : 'en';
-        const translations = dictionary[currentLang];
-
-        // Inizializza testi UI
-        function initTranslations() {
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (translations[key]) el.textContent = translations[key];
-            });
-            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-                const key = el.getAttribute('data-i18n-placeholder');
-                if (translations[key]) el.placeholder = translations[key];
-            });
-        }
-
-        initTranslations();
-        lucide.createIcons();
-
-        // Inizializzazione mappa
-        // Renderer SVG (non canvas): serve per le animazioni CSS su poligoni e selezione.
-        const map = L.map('map', {
-            zoomControl: false
-        }).setView([45.6717, 11.9276], 14);
-
-        // --- Helper UI: apertura/chiusura animata ---
-        function isOpen(el) {
-            return !el.classList.contains('hidden') && !el.classList.contains('is-closing');
-        }
-
-        function showEl(el) {
-            el.classList.remove('hidden', 'is-closing');
-        }
-
-        function hideEl(el) {
-            if (!isOpen(el)) return;
-            el.classList.add('is-closing');
-            el.addEventListener('animationend', () => {
-                if (!el.classList.contains('is-closing')) return; // riaperto nel frattempo
-                el.classList.remove('is-closing');
-                el.classList.add('hidden');
-            }, { once: true });
-        }
-
-        function syncButtons() {
-            document.getElementById('layers-btn').classList.toggle('is-active', isOpen(document.getElementById('layers-panel')));
-            document.getElementById('info-btn').classList.toggle('is-active',
-                isOpen(document.getElementById('info-box')) || isOpen(document.getElementById('search-help-box')));
-        }
-
-        let toastTimer = null;
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-text').textContent = message;
-            toast.classList.add('show');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
-        }
-
-        // I tag OSM sono dati esterni: escape prima di metterli in innerHTML.
-        function esc(value) {
-            return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        }
-
-        function updateCounts() {
-            document.querySelectorAll('[data-count]').forEach(el => {
-                const next = String(layers[el.dataset.count].getLayers().length);
-                if (el.textContent === next) return;
-                el.textContent = next;
-                el.classList.remove('bump');
-                void el.offsetWidth; // riavvia l'animazione
-                el.classList.add('bump');
-            });
-        }
-
-        let selectedPath = null;
-        function setSelected(layer) {
-            if (selectedPath) selectedPath.classList.remove('is-selected');
-            selectedPath = layer && layer.getElement ? layer.getElement() : null;
-            if (selectedPath) selectedPath.classList.add('is-selected');
-        }
-
-        function closeInfoBox() {
-            hideEl(document.getElementById('info-box'));
-            setSelected(null);
-            syncButtons();
-        }
-
-        function tagsHtml(title, tags) {
-            const rows = Object.keys(tags).map((key, i) =>
-                `<div class="tag-row" style="--i:${i}"><span class="k">${esc(key)}</span><span class="v">${esc(tags[key])}</span></div>`
-            ).join('');
-            return `<div class="tag-title">${esc(title)}</div>${rows}`;
-        }
-
-        function popupHtml(color, kicker, title, tags, osmUrl) {
-            return `
-                <div class="popup-card" style="--c:${color}">
-                    <span class="popup-kicker">${esc(kicker)}</span>
-                    <strong class="popup-title">${esc(title)}</strong>
-                    <div class="popup-meta">
-                        ${tags.operator ? `<div><b>${translations.operator}:</b> ${esc(tags.operator)}</div>` : ''}
-                        ${tags.capacity ? `<div><b>${translations.capacity}:</b> ${esc(tags.capacity)}</div>` : ''}
-                    </div>
-                    <a href="${osmUrl}" target="_blank" rel="noopener" class="popup-link">${translations.osm_link}</a>
-                </div>
-            `;
-        }
-
-        L.control.zoom({ position: 'bottomright' }).addTo(map);
-
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors',
-            maxZoom: 19
-        }).addTo(map);
-
-        const layers = {
-            waiting: L.layerGroup().addTo(map),
-            camp: L.layerGroup().addTo(map),
-            staging: L.layerGroup().addTo(map),
-            logistic: L.layerGroup().addTo(map),
-            other: L.layerGroup().addTo(map)
-        };
-
-        const config = {
-            waiting: { color: '#22c55e', label: translations.waiting },
-            camp: { color: '#dc2626', label: translations.camp },
-            staging: { color: '#eab308', label: translations.staging },
-            logistic: { color: '#9333ea', label: translations.logistic }
-        };
-
-        const overpassCache = new Map();
-        const loadedElementIds = new Set();
-        let activeOverpassController = null;
-        const overpassEndpoints = [
-            "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-            "https://overpass-api.de/api/interpreter",
-            "https://overpass.openstreetmap.ru/cgi/interpreter",
-            "https://overpass.private.coffee/api/interpreter"
-        ];
-        // Un server che non risponde non deve bloccare il fallback per minuti.
-        const ENDPOINT_TIMEOUT_MS = 20000;
-
-        async function fetchOverpassWithFallback(query, signal) {
-            const requestBody = "data=" + encodeURIComponent(query);
-            const errors = [];
-
-            for (const endpoint of overpassEndpoints) {
-                try {
-                    const response = await fetch(endpoint, {
-                        method: 'POST',
-                        body: requestBody,
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        // TimeoutError (non AbortError) -> si passa al prossimo endpoint
-                        signal: AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(ENDPOINT_TIMEOUT_MS)]) : signal
-                    });
-
-                    if (!response.ok) {
-                        errors.push(`${endpoint} -> HTTP ${response.status}`);
-                        continue;
-                    }
-
-                    return await response.json();
-                } catch (error) {
-                    if (error.name === 'AbortError') throw error;
-                    errors.push(`${endpoint} -> ${error.message}`);
+                name: "Emergency CPA",
+                title: "Emergency CPA: assembly points and civil protection areas",
+                tagline: "Where to go and who can help",
+                search: "Search",
+                searchPlaceholder: "Place or postcode",
+                searchHint: "If the postcode exists in several countries add the country code, for example 90210 us",
+                myLocation: "My location",
+                refresh: "Reload the data for this area",
+                legendAndOptions: "Legend and options",
+                legend: "Legend",
+                showAll: "Show or hide the whole group",
+                disclaimer: "The data comes from volunteers and may be incomplete. In an emergency, follow the authorities and your local emergency plan.",
+                settings: "Settings",
+                language: "Language",
+                basemap: "Background",
+                street: "Street",
+                dark: "Dark",
+                light: "Light",
+                satellite: "Satellite",
+                darkPanel: "Dark panel",
+                zoomInLabel: "Zoom in",
+                zoomOutLabel: "Zoom out",
+                guideTitle: "Which tag to use",
+                guideIntro: "Add the tag to the park, car park or pitch that is already mapped, without drawing a new area. One area can have several functions. Map the sign separately, as a node: man_made=sign plus the same tag.",
+                source: "Source:",
+                proposal: "Civil Protection Areas proposal",
+                wikiPage: "OSM wiki on emergencies",
+                zoomIn: "Zoom in to see the areas",
+                fetching: "Loading data from OpenStreetMap…",
+                found: "Areas and assembly points: {a}. Other: {n}",
+                foundAreas: "Areas and assembly points: {a}. Zoom in to see the rest",
+                stale: "Data saved on {date}, OpenStreetMap is not responding",
+                serverBusy: "OpenStreetMap is not responding, retrying in 15 seconds",
+                signpost: "Sign",
+                wiki: "Wiki page for this tag",
+                oldTag: "{old} is an outdated tag: use {new} instead.",
+                erYes: "Has an emergency department.",
+                erNo: "Has no emergency department.",
+                suitable: "Suitable for: {list}.",
+                unsuitable: "Not suitable for: {list}.",
+                offers: "When activated, you can find here: {list}.",
+                osmLink: "Open on OpenStreetMap",
+                searching: "Searching…",
+                notFound: "No place found",
+                searchError: "Search failed, try again",
+                locating: "Finding your location…",
+                locationError: "Location not available",
+                alt: "Trans rights are human rights",
+                hazards: { earthquake: "earthquake", fire: "fire", flood: "flood", hurricane: "hurricane", landslide: "landslide", storm_surge: "storm surge", tornado: "tornado", tsunami: "tsunami" },
+                services: { information: "information", alert: "emergency calls", electricity: "power for medical devices", drinking_water: "drinking water", shelter: "shelter", healthcare: "medical care", first_aid: "first aid" },
+                groups: {
+                    areas: "Assembly points and civil protection",
+                    medical: "Medical",
+                    fire: "Firefighting",
+                    water: "Water safety",
+                    rescue: "Rescue teams",
+                    other: "Other"
+                },
+                types: {
+                    waiting: ["Waiting area", "Where the people of a neighbourhood gather after evacuation and wait for instructions. It is chosen in advance, in the civil protection plan. Water and food are not guaranteed."],
+                    assembly: ["Assembly point", "Where to meet when leaving a single building or complex, such as a school or a workplace."],
+                    help: ["Disaster help point", "Where to get information, call for help or receive assistance during a disaster. It only operates once activated."],
+                    camp: ["Camp area", "Open space where tents or containers can be set up for displaced people."],
+                    shelter: ["Shelter building", "School, gym or other building that houses displaced people in an emergency."],
+                    staging: ["Staging area", "Where rescuers gather with vehicles and equipment. It is not a place to go and ask for help."],
+                    logistic: ["Logistic entry", "Road or entrance reserved for rescue vehicles in an emergency."],
+                    hospital: ["Hospital"],
+                    ambulance: ["Ambulance station"],
+                    aed: ["Defibrillator"],
+                    landing: ["Helicopter landing site", "Flat area chosen for a helicopter to land in an emergency."],
+                    er: ["Emergency department entrance"],
+                    firestation: ["Fire station"],
+                    ladder: ["Fire engine set-up area", "Space to be kept clear for fire engines."],
+                    inlet: ["Fire service inlet", "Firefighters pump water into the building's system from here."],
+                    alarm: ["Fire alarm box"],
+                    extinguisher: ["Fire extinguisher"],
+                    flapper: ["Fire flapper", "Tool for beating out small grass and heath fires."],
+                    hose: ["Fire hose"],
+                    hydrant: ["Fire hydrant"],
+                    firepoint: ["Fire point", "Stand with extinguishers and tools."],
+                    sand: ["Fire sand bin"],
+                    tank: ["Firefighting water tank"],
+                    pond: ["Firefighting pond"],
+                    suction: ["Suction point", "Where firefighters draw water from a river or lake."],
+                    fireequip: ["Firefighting equipment", "Container or trailer with equipment for forest fires."],
+                    lookout: ["Fire lookout"],
+                    lifeguard: ["Lifeguard"],
+                    ring: ["Life ring"],
+                    throwbag: ["Throw bag", "Rope to throw to someone struggling in the water."],
+                    buoy: ["Rescue buoy"],
+                    airrescue: ["Air rescue"],
+                    disaster: ["Disaster response station"],
+                    mountain: ["Mountain rescue"],
+                    waterrescue: ["Water rescue"],
+                    rescuestation: ["Rescue station"],
+                    access: ["Emergency access point", "If you call for help, give the number on the sign: rescuers will know where you are."],
+                    kit: ["First aid kit"],
+                    stretcher: ["Rescue box", "Stretcher and first aid material in the mountains or in remote areas."],
+                    phone: ["Emergency phone"],
+                    siren: ["Warning siren"],
+                    shower: ["Emergency shower"],
+                    water: ["Emergency drinking water"]
                 }
             }
+        };
 
-            throw new Error(`Overpass fallback failed: ${errors.join(' | ')}`);
+        // Lingua scelta a mano, poi quella del browser, altrimenti inglese
+        const LANG_STORAGE_KEY = 'cpaLang';
+        let savedLang = null;
+        try { savedLang = localStorage.getItem(LANG_STORAGE_KEY); } catch (e) { /* storage non disponibile */ }
+        let langCode = [savedLang, ...navigator.languages.map(l => l.slice(0, 2).toLowerCase())].find(c => c && Object.hasOwn(LANGS, c)) || 'en';
+        let lang = LANGS[langCode];
+
+        const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+        // Tag dalla wiki OSM: Emergency facilities and amenities e
+        // Proposal:Civil Protection Areas. Ogni riga: tipo, gruppo, colore, tag attuale,
+        // altri tag con lo stesso senso, tag superati. "station" = cartello intero anche da
+        // lontano: sono luoghi, non attrezzature.
+        const GREEN = '#00804a', TEAL = '#00797c', PURPLE = '#7d3fa8', YELLOW = '#ffc61a', BLUE = '#1f56b5', RED = '#cf1f2b', CYAN = '#007fb5', ORANGE = '#d1500a', GREY = '#4d5862';
+        const TYPES = [
+            { id: 'waiting', group: 'areas', color: GREEN, tag: 'emergency:waiting_area=yes' },
+            { id: 'assembly', group: 'areas', color: GREEN, tag: 'emergency=assembly_point' },
+            { id: 'help', group: 'areas', color: TEAL, tag: 'emergency=disaster_help_point' },
+            { id: 'camp', group: 'areas', color: PURPLE, tag: 'emergency:camp_area=yes' },
+            { id: 'shelter', group: 'areas', color: PURPLE, tag: 'emergency:social_facility=shelter' },
+            { id: 'staging', group: 'areas', color: YELLOW, tag: 'emergency:staging_area=rescue' },
+            { id: 'logistic', group: 'areas', color: YELLOW, tag: 'emergency:logistic_entry=rescue', wiki: 'Proposal:Civil_Protection_Areas' },
+            { id: 'hospital', group: 'medical', color: BLUE, tag: 'amenity=hospital', station: true },
+            { id: 'er', group: 'medical', color: BLUE, tag: 'emergency=emergency_ward_entrance', station: true },
+            { id: 'ambulance', group: 'medical', color: BLUE, tag: 'emergency=ambulance_station', station: true },
+            { id: 'aed', group: 'medical', color: BLUE, tag: 'emergency=defibrillator' },
+            { id: 'landing', group: 'medical', color: BLUE, tag: 'emergency=landing_site', station: true },
+            { id: 'firestation', group: 'fire', color: RED, tag: 'amenity=fire_station', station: true },
+            { id: 'hydrant', group: 'fire', color: RED, tag: 'emergency=fire_hydrant' },
+            { id: 'extinguisher', group: 'fire', color: RED, tag: 'emergency=fire_extinguisher' },
+            { id: 'hose', group: 'fire', color: RED, tag: 'emergency=fire_hose' },
+            { id: 'alarm', group: 'fire', color: RED, tag: 'emergency=fire_alarm_box' },
+            { id: 'inlet', group: 'fire', color: RED, tag: 'emergency=fire_service_inlet' },
+            { id: 'ladder', group: 'fire', color: RED, tag: 'emergency=ladder_site' },
+            { id: 'tank', group: 'fire', color: RED, tag: 'emergency=water_tank' },
+            { id: 'pond', group: 'fire', color: RED, tag: 'emergency=fire_water_pond' },
+            { id: 'suction', group: 'fire', color: RED, tag: 'emergency=suction_point' },
+            { id: 'firepoint', group: 'fire', color: RED, tag: 'emergency=fire_point_stand' },
+            { id: 'sand', group: 'fire', color: RED, tag: 'emergency=fire_sand_bin' },
+            { id: 'flapper', group: 'fire', color: RED, tag: 'emergency=fire_flapper' },
+            { id: 'fireequip', group: 'fire', color: RED, tag: 'emergency=fire_equipment' },
+            { id: 'lookout', group: 'fire', color: RED, tag: 'emergency=fire_lookout', station: true },
+            { id: 'lifeguard', group: 'water', color: CYAN, tag: 'emergency=lifeguard', also: ['lifeguard=yes'], old: ['emergency=lifeguard_base', 'emergency=lifeguard_tower', 'emergency=lifeguard_platform'] },
+            { id: 'ring', group: 'water', color: CYAN, tag: 'emergency=life_ring' },
+            { id: 'throwbag', group: 'water', color: CYAN, tag: 'emergency=throw_bag' },
+            { id: 'buoy', group: 'water', color: CYAN, tag: 'emergency=rescue_buoy' },
+            { id: 'disaster', group: 'rescue', color: ORANGE, tag: 'emergency=disaster_response', station: true, old: ['emergency=ses_station', 'amenity=emergency_service'] },
+            { id: 'airrescue', group: 'rescue', color: ORANGE, tag: 'emergency=air_rescue_service', station: true },
+            { id: 'mountain', group: 'rescue', color: ORANGE, tag: 'emergency=mountain_rescue', station: true },
+            { id: 'waterrescue', group: 'rescue', color: ORANGE, tag: 'emergency=water_rescue', station: true, old: ['emergency=lifeboat_station', 'emergency=marine_rescue', 'amenity=lifeboat_station'] },
+            { id: 'rescuestation', group: 'rescue', color: ORANGE, tag: 'amenity=rescue_station', station: true },
+            { id: 'access', group: 'other', color: GREY, tag: 'emergency=access_point', also: ['highway=emergency_access_point'] },
+            { id: 'phone', group: 'other', color: GREY, tag: 'emergency=phone' },
+            { id: 'kit', group: 'other', color: GREY, tag: 'emergency=first_aid_kit' },
+            { id: 'stretcher', group: 'other', color: GREY, tag: 'emergency=rescue_box' },
+            { id: 'siren', group: 'other', color: GREY, tag: 'emergency=siren' },
+            { id: 'water', group: 'other', color: GREY, tag: 'emergency=drinking_water' },
+            { id: 'shower', group: 'other', color: GREY, tag: 'emergency=shower' }
+        ];
+
+        const allTags = (type) => [type.tag, ...(type.also || []), ...(type.old || [])];
+        const hasTag = (tags, tag) => {
+            const [key, value] = tag.split('=');
+            return (tags[key] || '').split(';').some(v => v.trim() === value);
+        };
+        // Un elemento può avere più funzioni: la proposta lo prevede per le aree
+        const typesOf = (tags) => TYPES.filter(type => allTags(type).some(tag => hasTag(tags, tag)));
+
+        // Una riga per chiave, con tutti i valori cercati
+        function buildQuery(types, box) {
+            const values = {};
+            for (const tag of types.flatMap(allTags)) {
+                const [key, value] = tag.split('=');
+                (values[key] ??= []).push(value);
+            }
+            const lines = Object.entries(values).map(([key, list]) => `nwr["${key}"~"(^|; *)(${list.join('|')})( *;|$)"];`);
+            return `[out:json][timeout:25][bbox:${box.join(',')}];(${lines.join('')});out geom;`;
         }
 
-        function updateLoaderText(message) {
-            const loaderText = document.getElementById('loader-text');
-            loaderText.textContent = message;
+        // Pittogrammi disegnati da zero in un riquadro 64x64. Il colore del cartello dice
+        // a cosa serve: verde dove andare, viola dove dormire, giallo per i soccorritori,
+        // rosso antincendio, blu sanitario, azzurro acqua, arancione squadre di soccorso.
+        // class="cut" ritaglia nel colore di fondo, class="line" è solo contorno.
+        const place = (x, y, scale, inner) => `<g transform="translate(${x} ${y}) scale(${scale})">${inner}</g>`;
+        const PERSON = '<circle cy="-15" r="4.6"/><path d="M-4.5-9h9a3 3 0 0 1 3 3V5H4.4v14H.8V7h-1.6v12h-3.6V5h-3.1V-6a3 3 0 0 1 3-3z"/>';
+        const BUST = '<circle cy="-6" r="4.6"/><path d="M-8 10V6a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v4z"/>';
+        const CROSS = '<path d="M-3-9h6v6h6v6H3v6h-6V3h-6v-6h6z"/>';
+        const FLAME = '<path d="M1-14C2-7 10-4 10 4a10 10 0 0 1-20 0c0-4 2-7 4-9 0 3 1 4 3 5 0-6 1-10 4-14z"/>';
+        const DROP = '<path d="M0-11C4-5 7-1 7 3.5a7 7 0 0 1-14 0C-7-1-4-5 0-11z"/>';
+        const WAVES = '<path class="line" d="M11 45q5.25-5 10.5 0t10.5 0 10.5 0 10.5 0M11 53q5.25-5 10.5 0t10.5 0 10.5 0 10.5 0"/>';
+        const HOUSE = '<path d="M32 10L56 29l-3 4-3-2.4V53H14V30.6L11 33l-3-4z"/>';
+        const TRUCK = '<path d="M8 20h29v20H8zM39 26h9l8 8v6H39z"/><path class="cut" d="M42 29h5l4 5h-9z"/><path d="M8 41h48v3H8z"/><circle class="ring" cx="19" cy="45" r="5"/><circle class="ring" cx="46" cy="45" r="5"/>';
+        const HELICOPTER = '<path d="M12 14h36v3H32v5h4c9 0 16 7 16 15 0 3-2 5-5 5H31c-5 0-9-4-11-10L9 28l-2-7h4l3 3 15-2v-5H12z"/><path class="cut" d="M39 26c5 1 8 4 9 9h-9z"/><path class="line thin" d="M26 50h24q3 0 4-3M33 42v8M44 42v8"/>';
+        const ARROW = '<path d="M-10-3H1v-6L11 0 1 9V3h-11z"/>';
+        const CASE = '<path d="M25 20v-5a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v5h11a4 4 0 0 1 4 4v23a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4zm4 0h6v-5h-6z" fill-rule="evenodd"/>';
+
+        const PICTOGRAMS = {
+            waiting: place(19, 33, 1.3, PERSON) + '<circle cx="43" cy="29" r="14.5"/><path class="line cut-line" d="M43 20v9l6.5 4"/>',
+            assembly: place(32, 31, 0.78, PERSON) + place(22.5, 34, 0.62, PERSON) + place(41.5, 34, 0.62, PERSON)
+                + [45, 135, 225, 315].map(a => `<g transform="rotate(${a} 32 32) translate(4.5 32) scale(.75)">${ARROW}</g>`).join(''),
+            help: '<path d="M14 9h36a5 5 0 0 1 5 5v25a5 5 0 0 1-5 5H35L23 55V44h-9a5 5 0 0 1-5-5V14a5 5 0 0 1 5-5z"/><circle class="cut" cx="32" cy="17" r="3.2"/><path class="cut" d="M27 22h8v13h3v3.5H26V35h3v-9.5h-2z"/>',
+            camp: '<path d="M30 11l2 3 2-3 3 2-2.6 4.5L57 53H7l22.6-35.5L27 13z"/><path class="cut" d="M32 28l11 25H21z"/><path d="M32 28v25l-7 0z"/>',
+            shelter: HOUSE + '<path class="cut" d="M18 32h3v8h25v9h-3v-4H21v4h-3z"/><circle class="cut" cx="25" cy="36" r="2.6"/><path class="cut" d="M29 34h13q4 0 4 5H29z"/>',
+            staging: place(5.5, -4, 0.83, TRUCK) + [16, 32, 48].map(x => place(x, 49, 0.72, BUST) + `<path d="M${x - 5.5} 44.5a5.5 5.5 0 0 1 11 0z"/>`).join(''),
+            logistic: place(7, 13, 0.8, TRUCK) + '<path d="M10 14h28V7l14 10-14 10v-7H10z"/>',
+
+            hospital: '<path d="M16 12h9v15h14V12h9v40h-9V36H25v16h-9z"/>',
+            ambulance: '<path d="M7 18h32v26H7zM41 24h7l9 10v10H41z"/><path class="cut" d="M44 27h3.5l5 6.5H44z"/><circle class="ring" cx="18" cy="45" r="5.5"/><circle class="ring" cx="46" cy="45" r="5.5"/><path d="M26 12h8v4h-8z"/><g class="cut">' + place(23, 29, 0.9, CROSS) + '</g>',
+            aed: '<path d="M32 54C18 43 8 35 8 24a12 12 0 0 1 24-4 12 12 0 0 1 24 4c0 11-10 19-24 30z"/><path class="cut" d="M35 17L22 35h8l-3 13 15-19h-8z"/>',
+            landing: '<circle class="line" cx="32" cy="32" r="21"/><path d="M22 20h6v9h8v-9h6v24h-6v-9h-8v9h-6z"/>',
+            er: '<path d="M30 9h22a3 3 0 0 1 3 3v40a3 3 0 0 1-3 3H30V44h5l12-12-12-12h-5z"/><path d="M8 28h17v-9l13 13-13 13v-9H8z"/>',
+            kit: CASE + '<g class="cut">' + place(32, 35.5, 1.15, CROSS) + '</g>',
+
+            firestation: HOUSE + '<g class="cut">' + place(32, 38, 0.95, FLAME) + '</g>',
+            ladder: '<g transform="rotate(28 32 32)"><path class="line" d="M24 7v50M40 7v50M24 15h16M24 24h16M24 33h16M24 42h16M24 51h16"/></g>',
+            inlet: '<circle class="line" cx="43" cy="32" r="13"/><circle cx="43" cy="32" r="6"/>' + place(18, 32, 1.05, ARROW),
+            alarm: '<path d="M11 9h29a3 3 0 0 1 3 3v29a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z"/><circle class="cut" cx="25.5" cy="26.5" r="11"/><circle cx="25.5" cy="26.5" r="6"/>' + place(48, 45, 0.85, FLAME),
+            extinguisher: '<path d="M24 24a10 10 0 0 1 20 0v29a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3zM30 8h8v6h-8z"/><path d="M37 7l12-2v4l-12 2z"/><path class="line" d="M31 11H23q-7 0-7 8v17"/><path d="M12 35h8l2 10H10z"/><path class="cut" d="M28 30h12v12H28z"/>',
+            flapper: '<path class="line" d="M13 53l22-23"/><path d="M31 26l9 9 15-13L43 9z"/><path class="line cut-line thin" d="M38 27l10-12M41 30l11-11"/>',
+            hose: '<circle class="line" cx="29" cy="29" r="19"/><circle class="line" cx="29" cy="29" r="10.5"/><circle cx="29" cy="29" r="4"/><path class="line" d="M48 29v17"/><path d="M44 43h8l2 13H42z"/>',
+            hydrant: '<path d="M29 6h6v4h-6zM21 20a11 11 0 0 1 22 0zM18 21h28v4H18zM21 26h22v23H21zM16 50h32v6H16zM11 30h9v11h-9zM44 30h9v11h-9z"/><circle class="cut" cx="32" cy="36" r="6"/><circle cx="32" cy="36" r="2.5"/>',
+            firepoint: '<path class="line" d="M10 10h44v44H10z"/><path d="M15 28h16l-2.5 18h-11z"/><path class="line thin" d="M16 28a7 9 0 0 1 14 0M43 15v22"/><path d="M38 34h10v9q-5 8-10 0zM39 14h8v3h-8z"/>',
+            sand: '<path d="M10 24h44v5H10zM13 31h38l-4 23H17z"/><path d="M17 22q15-18 30 0z"/><g class="cut"><circle cx="24" cy="38" r="2"/><circle cx="32" cy="42" r="2"/><circle cx="40" cy="38" r="2"/><circle cx="27" cy="47" r="2"/><circle cx="37" cy="48" r="2"/></g>',
+            tank: '<path d="M10 14q22-9 44 0v25H10zM14 41h5v15h-5zM45 41h5v15h-5zM29.5 41h5v15h-5z"/><g class="cut">' + place(32, 26, 0.95, DROP) + '</g>',
+            pond: place(32, 22, 1.35, DROP) + WAVES,
+            suction: '<path d="M28 24h8v17h-8zM32 7l13 16H19z"/>' + WAVES,
+            fireequip: '<path d="M8 17h48v30H8z"/><circle class="ring" cx="19" cy="48" r="5"/><circle class="ring" cx="45" cy="48" r="5"/><g class="cut">' + place(32, 32, 0.85, FLAME) + '</g>',
+            lookout: '<path d="M32 6l18 10H14zM17 18h30v13H17zM12 32h40v4H12z"/><path class="cut" d="M21 21h22v6H21z"/><path class="line" d="M20 36l-4 20M44 36l4 20M19 42l27 13M45 42L18 55"/>',
+
+            lifeguard: '<circle cx="42" cy="21" r="6"/><path class="line wide" d="M12 35l13-12 14 13"/><path class="line wide" d="M25 23l-9-6"/>' + WAVES,
+            ring: '<path d="M32 9a23 23 0 1 0 0 46 23 23 0 0 0 0-46zm0 13a10 10 0 1 1 0 20 10 10 0 0 1 0-20z" fill-rule="evenodd"/><path class="line cut-line" d="M18 18l7 7M46 18l-7 7M18 46l7-7M46 46l-7-7"/>',
+            throwbag: '<path d="M10 27h23l3 24a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4zM12 20h19v5H12z"/><path class="line" d="M22 20q2-11 12-10t9 11 10 10-2 13"/>',
+            buoy: '<g transform="rotate(-35 32 32)"><rect x="15" y="21" width="34" height="22" rx="11"/><path class="cut" d="M22 26h20v3H22zM22 35h20v3H22z"/><path class="line" d="M49 32h9M15 32H6"/></g>',
+
+            airrescue: HELICOPTER,
+            disaster: '<path d="M12 34a20 20 0 0 1 40 0zM7 36h50v5H7z"/><path d="M28 11h8v12h-8z"/><path class="line cut-line thin" d="M25 16v17M39 16v17"/><path d="M20 45h24q-2 11-12 11T20 45z"/>',
+            mountain: '<path d="M4 53L25 15l10 17 5-7 20 28z"/><path class="cut" d="M25 21l5.5 10-3.5 3-3-3-3.5 3-1.5-2z"/>' + place(49, 15, 0.85, CROSS),
+            waterrescue: '<path d="M9 31h46l-7 11H16zM22 21h17l5 8H22z"/>' + place(30, 13, 0.6, CROSS) + WAVES,
+            rescuestation: HOUSE + '<g class="cut">' + place(32, 38, 1.1, CROSS) + '</g>',
+
+            access: '<path d="M32 6a19 19 0 0 0-19 19c0 13 19 33 19 33s19-20 19-33A19 19 0 0 0 32 6z"/><g class="cut">' + place(32, 25, 1.1, CROSS) + '</g>',
+            stretcher: '<circle cx="15" cy="24" r="5.5"/><path d="M22 21h25q8 0 8 9H22z"/><path d="M6 33h52v4H6z"/><path class="line" d="M17 37l28 14M45 37L17 51"/>',
+            phone: '<path d="M18 8l9 12-5 6q4 9 13 15l6-5 13 8q-1 11-10 12Q33 56 20 42T9 17q1-8 9-9z"/><path class="line" d="M35 10q17 2 19 19M35 20q8 1 9 9"/>',
+            siren: '<path d="M20 45V31a12 12 0 0 1 24 0v14zM14 47h36v8H14z"/><path class="line" d="M32 6v7M12 13l6 6M52 13l-6 6M6 30h7M58 30h-7"/>',
+            shower: '<path class="line" d="M14 56V17q0-8 8-8h9q8 0 8 8v3"/><path d="M27 29a12 9 0 0 1 24 0z"/><path class="line thin" d="M31 34l-2 6M39 34v6M47 34l2 6M28 45l-2 6M39 45v6M50 45l2 6"/>',
+            water: '<path d="M10 14h8v5h13v-6h-6V9h17v4h-6v6h4q11 0 11 12v3h-9v-2q0-4-4-4H18v5h-8z"/><path d="M36 38h19l-2.5 18h-14z"/><path class="cut" d="M40 43h11l-.6 4h-9.8z"/>'
+        };
+
+        // Quadrato per aree e sedi, tondo per le attrezzature; il palo indica che è
+        // mappato il cartello e non l'area.
+        function sign(type, label = '', post = false) {
+            const ink = type.color === YELLOW ? '#1d1f21' : '#fff';
+            const round = type.group !== 'areas' && !type.station;
+            const plate = (inset, fill) => round
+                ? `<circle cx="32" cy="32" r="${32 - inset}" style="fill:${fill}"/>`
+                : `<rect x="${inset}" y="${inset}" width="${64 - inset * 2}" height="${64 - inset * 2}" rx="${12 - inset}" style="fill:${fill}"/>`;
+            return `<svg class="sign" viewBox="0 0 64 ${post ? 88 : 64}" style="--plate:${type.color};--ink:${ink}" ${label ? `role="img" aria-label="${escapeHtml(label)}"` : 'aria-hidden="true"'}>`
+                + (post ? '<path d="M29 60h6v28h-6z" style="fill:#4d5862"/>' : '')
+                + plate(0, '#5c6166') + plate(0.8, '#fff') + plate(3.5, type.color)
+                + `<g transform="translate(32 32) scale(${round ? 0.7 : 0.84}) translate(-32 -32)">${PICTOGRAMS[type.id]}</g></svg>`;
         }
 
-        function sleep(ms) {
-            return new Promise(resolve => setTimeout(resolve, ms));
+        // Frasi ricavate dai tag, non dalla sola presenza dell'elemento
+        function facts(tags, types) {
+            const is = (id) => types.some(type => type.id === id);
+            const list = (names, prefix, value) => Object.keys(names).filter(k => tags[prefix + k] === value).map(k => names[k]).join(', ');
+            const lines = [];
+            if (is('hospital') && tags.emergency === 'yes') lines.push(lang.erYes);
+            if (is('hospital') && tags.emergency === 'no') lines.push(lang.erNo);
+            if (is('assembly')) {
+                const good = list(lang.hazards, 'assembly_point:', 'yes');
+                const bad = list(lang.hazards, 'assembly_point:', 'no');
+                if (good) lines.push(lang.suitable.replace('{list}', good));
+                if (bad) lines.push(lang.unsuitable.replace('{list}', bad));
+            }
+            if (is('help')) {
+                const services = list(lang.services, 'disaster_help_point:', 'yes');
+                if (services) lines.push(lang.offers.replace('{list}', services));
+            }
+            return lines;
         }
 
-        function getFeatureName(tags, fallbackIt, fallbackEn) {
-            return tags.name || (currentLang === 'it' ? fallbackIt : fallbackEn);
+        const oldTags = (tags, types) => types.flatMap(type => hasTag(tags, type.tag) ? [] : (type.old || []).filter(old => hasTag(tags, old)).map(old => lang.oldTag.replace('{old}', old).replace('{new}', type.tag)));
+
+        const wikiUrl = (type) => `https://wiki.openstreetmap.org/wiki/${type.wiki || `Tag:${type.tag}`}`;
+        const isSignpost = (el) => el.type === 'node' && el.tags.man_made === 'sign';
+
+        function popupContent(el, types) {
+            const t = el.tags;
+            const names = types.map(type => lang.types[type.id][0]);
+            const title = t.name || (t.ref ? `${names[0]} ${t.ref}` : '');
+            const roles = types.map((type, i) => `<div class="role">${sign(type)}<div><b>${names[i]}</b>${isSignpost(el) ? ` (${lang.signpost.toLowerCase()})` : ''}
+                <p class="note">${lang.types[type.id][1] || ''} <a href="${wikiUrl(type)}" target="_blank" rel="noopener">${lang.wiki}</a></p></div></div>`).join('');
+            const rows = Object.keys(t).sort().map(k => `<tr><th>${escapeHtml(k).replaceAll(':', ':<wbr>')}</th><td>${escapeHtml(t[k])}</td></tr>`).join('');
+            return `${title && `<h2>${escapeHtml(title)}</h2>`}${roles}
+                ${facts(t, types).map(line => `<p>${line}</p>`).join('')}
+                ${oldTags(t, types).map(line => `<p class="note advice">${line}</p>`).join('')}
+                <div class="popup-tags"><table>${rows}</table></div>
+                <a class="osm-link" href="https://www.openstreetmap.org/${el.type}/${el.id}" target="_blank" rel="noopener">${lang.osmLink}</a>`;
         }
+
+        // Legenda e guida: i testi li mette applyLang
+        document.getElementById('legend').innerHTML = Object.keys(LANGS.it.groups).map(group => `
+            <div class="group" data-group="${group}">
+                <details ${group === 'areas' ? 'open' : ''}>
+                    <summary><span data-i18n="groups.${group}"></span><span class="count"></span></summary>
+                    <ul>${TYPES.filter(type => type.group === group).map(type => `<li><label>${sign(type)}<span class="name" data-i18n="types.${type.id}.0"></span><span class="count" data-count="${type.id}"></span><input type="checkbox" value="${type.id}" checked></label></li>`).join('')}</ul>
+                </details>
+                <input type="checkbox" class="all" data-i18n-label="showAll" checked>
+            </div>`).join('');
+        document.getElementById('tag-guide').innerHTML = TYPES.filter(type => type.group === 'areas').map(type =>
+            `<li>${sign(type)}<div><code><a href="${wikiUrl(type)}" target="_blank" rel="noopener">${type.tag}</a></code><br><span data-i18n="types.${type.id}.1"></span></div></li>`).join('');
+
+        const details = document.getElementById('details');
+        const narrowScreen = window.matchMedia('(max-width: 700px)');
+        const syncDetails = () => { details.open = !narrowScreen.matches; };
+        narrowScreen.addEventListener('change', syncDetails);
+        syncDetails();
+
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const statusText = document.getElementById('status-text');
+        function setStatus(text) { statusText.textContent = text; }
+
+        const map = L.map('map', { zoomControl: false, maxZoom: 19, worldCopyJump: true }).setView([45.6717, 11.9276], 15);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+        L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
+
+        const osmAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+        const osmTiles = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+        const esriTiles = (name) => `https://server.arcgisonline.com/ArcGIS/rest/services/${name}/MapServer/tile/{z}/{y}/{x}`;
+        const basemaps = {
+            street: [osmTiles, { attribution: osmAttribution }],
+            dark: [osmTiles, { attribution: osmAttribution, className: 'dark-basemap-tiles' }],
+            light: [esriTiles('World_Topo_Map'), { attribution: 'Tiles &copy; Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors, and the GIS User Community' }],
+            satellite: [esriTiles('World_Imagery'), { attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community' }]
+        };
+        let tileLayer = null;
+        function setBasemap(key) {
+            if (tileLayer) tileLayer.remove();
+            const [url, options] = basemaps[key];
+            tileLayer = L.tileLayer(url, { maxZoom: 19, ...options }).addTo(map);
+        }
+        setBasemap('street');
+        document.getElementById('basemap-select').onchange = (e) => setBasemap(e.target.value);
+
+        // Da lontano si caricano solo punti di raccolta e aree: idranti e simili sarebbero troppi
+        const MIN_ZOOM = 9;
+        const ALL_ZOOM = 14;
+        // Avvicinandosi: cartelli delle aree, puntini più grandi, cartelli delle attrezzature
+        const SIGN_ZOOMS = [13, 16, 17];
+
+        // Un server alla volta, dal più affidabile: si passa al successivo se è fermo, dà
+        // errore o risponde vuoto (capita ai mirror con i dati rotti).
+        const overpassEndpoints = [
+            'https://overpass.openstreetmap.fr/api/interpreter',
+            'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+            'https://overpass-api.de/api/interpreter',
+            'https://overpass.private.coffee/api/interpreter'
+        ];
+        const ENDPOINT_TIMEOUT_MS = 20000;
+
+        async function fetchOverpass(query, signal) {
+            let empty = null;
+            for (const endpoint of overpassEndpoints) {
+                const controller = new AbortController();
+                const abort = () => controller.abort();
+                const timer = setTimeout(abort, ENDPOINT_TIMEOUT_MS);
+                signal.addEventListener('abort', abort);
+                try {
+                    const response = await fetch(endpoint, { method: 'POST', body: new URLSearchParams({ data: query }), signal: controller.signal });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const data = await response.json();
+                    // Con "remark" la risposta è incompleta: tempo o memoria finiti
+                    if (!Array.isArray(data.elements) || data.remark) throw new Error(data.remark || 'risposta non valida');
+                    // Due server d'accordo: qui non c'è davvero niente
+                    if (data.elements.length || empty) return data.elements;
+                    empty = data.elements;
+                } catch (e) {
+                    if (signal.aborted) throw e;
+                    console.warn(endpoint, e.message);
+                } finally {
+                    clearTimeout(timer);
+                    signal.removeEventListener('abort', abort);
+                }
+            }
+            if (empty) return empty;
+            throw new Error('Nessun server Overpass disponibile');
+        }
+
+        // Zone già scaricate, dalla più recente. Restano nel browser: la mappa si apre
+        // anche se la rete o i server non rispondono.
+        const CACHE_STORAGE_KEY = 'cpaCache_v1';
+        const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+        const MAX_CACHE_ENTRIES = 12;
+        let cache = [];
+        try { cache = JSON.parse(localStorage.getItem(CACHE_STORAGE_KEY)) || []; } catch (e) { /* storage non disponibile */ }
+
+        // Riquadri [sud, ovest, nord, est]
+        const toBox = (b) => [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(n => +n.toFixed(4));
+        const contains = (outer, inner) => outer[0] <= inner[0] && outer[1] <= inner[1] && outer[2] >= inner[2] && outer[3] >= inner[3];
+        const covers = (entry, box, full) => (entry.full || !full) && contains(entry.box, box);
+
+        function saveEntry(entry) {
+            cache = [entry, ...cache.filter(old => !covers(entry, old.box, old.full))].slice(0, MAX_CACHE_ENTRIES);
+            // Se lo spazio è finito si salvano meno zone, tenendo le più recenti
+            for (let n = cache.length; n > 0; n = Math.floor(n / 2)) {
+                try { localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(cache.slice(0, n))); return; } catch (e) { /* riprova con meno */ }
+            }
+        }
+
+        const hidden = new Set();
+        const layer = L.layerGroup().addTo(map);
+        let shown = null;
+        let drawnKey = '';
+
+        const signMode = () => SIGN_ZOOMS.filter(zoom => map.getZoom() >= zoom).length;
+
+        function drawElement(el, types) {
+            const main = types[0];
+            const isArea = main.group === 'areas';
+            const open = (e) => L.popup({ minWidth: 240, maxWidth: 290, autoPanPadding: [20, 20] }).setLatLng(e.latlng).setContent(popupContent(el, el.types)).openOn(map);
+            const style = { color: main.color, weight: isArea ? 4 : 2, fillOpacity: isArea ? 0.3 : 0.12 };
+            let center = null;
+            const drawLine = (geometry) => {
+                const points = geometry.map(p => [p.lat, p.lon]);
+                const first = geometry[0], last = geometry.at(-1);
+                const closed = geometry.length > 3 && first.lat === last.lat && first.lon === last.lon;
+                return (closed ? L.polygon(points, style) : L.polyline(points, { ...style, weight: 6 })).on('click', open).addTo(layer);
+            };
+            if (el.type === 'node') center = [el.lat, el.lon];
+            else if (el.geometry) center = drawLine(el.geometry).getCenter();
+            else {
+                el.members.filter(m => m.geometry && m.role !== 'inner').forEach(m => drawLine(m.geometry));
+                center = [(el.bounds.minlat + el.bounds.maxlat) / 2, (el.bounds.minlon + el.bounds.maxlon) / 2];
+            }
+
+            const mode = signMode();
+            const post = isSignpost(el);
+            if (isArea && !post ? mode < 1 : !main.station && mode < 3) {
+                L.circleMarker(center, { radius: isArea ? 6 : mode < 2 ? 3 : 4.5, color: '#fff', weight: mode < 2 && !isArea ? 0.7 : 1.5, fillColor: main.color, fillOpacity: 1 }).on('click', open).addTo(layer);
+                return;
+            }
+            const label = types.map(type => lang.types[type.id][0]).join(', ') + (post ? ` (${lang.signpost.toLowerCase()})` : '');
+            const width = post ? 22 : isArea ? 34 : 26;
+            const height = post ? width * 88 / 64 : width;
+            L.marker(center, {
+                icon: L.divIcon({ className: 'sign-marker', html: types.map(type => sign(type, '', post)).join(''), iconSize: [width * types.length, height], iconAnchor: [width * types.length / 2, post ? height : height / 2] }),
+                title: label,
+                alt: label,
+                // Le aree restano sopra a tutto il resto
+                zIndexOffset: isArea ? 1000 : 0
+            }).on('click', open).addTo(layer);
+        }
+
+        // Ridisegna solo se cambiano dati, filtri, lingua o dimensione dei simboli
+        function render() {
+            const key = shown && [shown.ts, shown.box, signMode(), langCode, ...hidden].join();
+            if (key !== drawnKey) {
+                drawnKey = key;
+                layer.clearLayers();
+                shown?.elements.forEach(el => {
+                    const types = el.types.filter(type => !hidden.has(type.id));
+                    if (types.length) drawElement(el, types);
+                });
+            }
+            updateCounts();
+        }
+
+        const elementBounds = (el) => el.type === 'node' ? L.latLng(el.lat, el.lon).toBounds(1)
+            : L.latLngBounds([el.bounds.minlat, el.bounds.minlon], [el.bounds.maxlat, el.bounds.maxlon]);
+
+        // Conta quello che c'è nel riquadro visibile, non tutto quello scaricato
+        let inView = { areas: 0, other: 0 };
+        function updateCounts() {
+            const view = map.getBounds();
+            const counts = {};
+            const totals = {};
+            inView = { areas: 0, other: 0 };
+            shown?.elements.forEach(el => {
+                if (!view.intersects(elementBounds(el))) return;
+                el.types.forEach(type => { counts[type.id] = (counts[type.id] || 0) + 1; });
+                new Set(el.types.map(type => type.group)).forEach(group => { totals[group] = (totals[group] || 0) + 1; });
+                inView[el.types[0].group === 'areas' ? 'areas' : 'other']++;
+            });
+            const full = shown?.full;
+            document.querySelectorAll('[data-count]').forEach(span => { span.textContent = counts[span.dataset.count] || ''; });
+            document.querySelectorAll('.group').forEach(group => {
+                group.querySelector('summary .count').textContent = shown && (full || group.dataset.group === 'areas') ? totals[group.dataset.group] || 0 : '';
+            });
+        }
+
+        function show(entry) {
+            if (shown?.ts !== entry.ts) {
+                shown = { ...entry, elements: entry.elements.filter(el => el.tags).map(el => ({ ...el, types: typesOf(el.tags) })).filter(el => el.types.length) };
+            }
+            render();
+            setStatus((entry.full ? lang.found : lang.foundAreas).replace('{a}', inView.areas).replace('{n}', inView.other));
+        }
+
+        let pending = null;
+        let retryTimer = null;
+
+        async function loadData(force = false) {
+            clearTimeout(retryTimer);
+            const zoom = map.getZoom();
+            if (zoom < MIN_ZOOM) {
+                pending?.controller.abort();
+                pending = null;
+                shown = null;
+                render();
+                setStatus(lang.zoomIn);
+                return;
+            }
+            const full = zoom >= ALL_ZOOM;
+            const view = toBox(map.getBounds());
+            const cached = cache.find(entry => covers(entry, view, full));
+            if (!force && cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+                pending?.controller.abort();
+                pending = null;
+                show(cached);
+                return;
+            }
+            // Meglio un dato vecchio di una mappa vuota, mentre arriva quello nuovo
+            if (cached) show(cached); else render();
+            setStatus(lang.fetching);
+            if (!force && pending && covers(pending, view, full)) return;
+            pending?.controller.abort();
+
+            // Un margine attorno alla vista evita una richiesta a ogni piccolo spostamento
+            const request = pending = { box: toBox(map.getBounds().pad(0.2)), full, controller: new AbortController() };
+            try {
+                const types = full ? TYPES : TYPES.filter(type => type.group === 'areas');
+                const elements = await fetchOverpass(buildQuery(types, request.box), request.controller.signal);
+                if (pending !== request) return;
+                pending = null;
+                saveEntry({ ts: Date.now(), box: request.box, full, elements });
+                loadData();
+            } catch (e) {
+                if (pending !== request) return;
+                pending = null;
+                setStatus(cached ? lang.stale.replace('{date}', new Date(cached.ts).toLocaleDateString(langCode)) : lang.serverBusy);
+                retryTimer = setTimeout(loadData, 15000);
+            }
+        }
+
+        let debounceTimer = null;
+        map.on('moveend', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(loadData, 450);
+        });
+        document.getElementById('refresh-btn').onclick = () => loadData(true);
+
+        document.getElementById('legend').onchange = (e) => {
+            const group = e.target.closest('.group');
+            const all = group.querySelector('.all');
+            const boxes = [...group.querySelectorAll('ul input')];
+            if (e.target === all) boxes.forEach(box => { box.checked = all.checked; });
+            const on = boxes.filter(box => box.checked).length;
+            all.checked = on > 0;
+            all.indeterminate = on > 0 && on < boxes.length;
+            boxes.forEach(box => hidden[box.checked ? 'delete' : 'add'](box.value));
+            render();
+        };
 
         function isLikelyCAP(value) {
             return /^\d{4,10}$/.test(value.trim());
@@ -593,342 +995,116 @@
             return scored[0].item;
         }
 
-        function getCacheKeyFromBounds(bounds, precision = 3) {
-            return [
-                bounds.getSouth().toFixed(precision),
-                bounds.getWest().toFixed(precision),
-                bounds.getNorth().toFixed(precision),
-                bounds.getEast().toFixed(precision)
-            ].join(',');
-        }
+        const searchBox = document.getElementById('search-box');
+        let searchAbortController = null;
 
-        async function searchLocation() {
-            const input = document.getElementById('search-input').value.trim();
+        async function performSearch() {
+            const input = searchBox.value.trim();
             if (!input) return;
-
-            const loader = document.getElementById('loader');
-            const searchBtn = document.getElementById('search-btn');
-            showEl(loader);
-            searchBtn.classList.add('is-busy');
-
-            try {
-                const isPostalSearch = isLikelyCAP(input);
-                const countryHint = parseCountryHint(input);
-                const normalizedInput = input.replace(/(?:,|\s)[a-zA-Z]{2}$/, '').trim();
-                const center = getSearchCenter();
-                const baseParams = new URLSearchParams({
-                    format: 'jsonv2',
-                    addressdetails: '1',
-                    limit: '10'
-                });
-
-                if (countryHint) {
-                    baseParams.set('countrycodes', countryHint);
-                }
-
-                const firstParams = new URLSearchParams(baseParams);
-                if (isPostalSearch) {
-                    firstParams.set('postalcode', normalizedInput);
-                } else {
-                    firstParams.set('q', normalizedInput);
-                }
-
-                let response = await fetch(`https://nominatim.openstreetmap.org/search?${firstParams.toString()}`, {
-                    headers: { 'Accept-Language': currentLang }
-                });
-                let data = await response.json();
-
-                if ((!data || data.length === 0) && isPostalSearch) {
-                    const fallbackParams = new URLSearchParams(baseParams);
-                    fallbackParams.set('q', normalizedInput);
-                    response = await fetch(`https://nominatim.openstreetmap.org/search?${fallbackParams.toString()}`, {
-                        headers: { 'Accept-Language': currentLang }
-                    });
-                    data = await response.json();
-                }
-
-                const bestResult = pickBestResult(data || [], normalizedInput, center, isPostalSearch);
-
-                if (bestResult) {
-                    // flyTo scatena moveend -> fetchData (debounced)
-                    map.flyTo([bestResult.lat, bestResult.lon], 14, { duration: 1.2 });
-                    document.getElementById('search-input').blur();
-                } else {
-                    showToast(translations.not_found);
-                }
-            } catch (error) {
-                showToast(translations.search_error);
-            } finally {
-                hideEl(loader);
-                searchBtn.classList.remove('is-busy');
-            }
-        }
-
-        document.getElementById('search-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') searchLocation(); });
-
-        function locateUser() {
-            document.getElementById('locate-btn').classList.add('is-locating');
-            map.locate({setView: true, maxZoom: 15, timeout: 5000});
-        }
-
-
-        function toggleLayersPanel() {
-            const panel = document.getElementById('layers-panel');
-            if (isOpen(panel)) hideEl(panel); else showEl(panel);
-            syncButtons();
-        }
-
-        function toggleInfoPanel() {
-            const infoPanel = document.getElementById('info-box');
-            const searchHelpBox = document.getElementById('search-help-box');
-
-            if (isOpen(infoPanel) || isOpen(searchHelpBox)) {
-                closeInfoBox();
-                hideEl(searchHelpBox);
-            } else {
-                showEl(searchHelpBox);
-            }
-            syncButtons();
-        }
-
-        function showInfoPanel(contentHtml) {
-            const infoBox = document.getElementById('info-box');
-            const infoContent = document.getElementById('info-content');
-            hideEl(document.getElementById('layers-panel'));
-            hideEl(document.getElementById('search-help-box'));
-            showEl(infoBox);
-            infoContent.innerHTML = contentHtml;
-            infoContent.scrollTop = 0;
-            syncButtons();
-        }
-
-        function getAreaType(tags) {
-            if (tags['emergency:waiting_area'] === 'yes') return 'waiting';
-            if (tags['emergency:camp_area'] === 'yes') return 'camp';
-            if (tags['emergency:staging_area'] === 'rescue') return 'staging';
-            if (tags['emergency:logistic_entry'] === 'rescue') return 'logistic';
-            return 'other';
-        }
-
-        function createFeature(el) {
-            const tags = el.tags || {};
-            const type = getAreaType(tags);
-            const style = config[type] || { color: '#64748b' };
-            if (el.type !== 'way' || !el.geometry) return;
-            const coordinates = el.geometry.map(point => [point.lat, point.lon]);
-            if (coordinates.length < 3) return; 
-
-            const polygon = L.polygon(coordinates, {
-                color: style.color,
-                fillColor: style.color,
-                fillOpacity: 0.3,
-                weight: 3,
-                lineJoin: 'round',
-                className: 'cpa-area'
-            });
-
-            const name = getFeatureName(tags, 'Area Poligonale', 'Polygon Area');
-            polygon.bindPopup(popupHtml(style.color, style.label, name, tags, `https://www.openstreetmap.org/way/${el.id}`));
-            polygon.on('click', () => {
-                showInfoPanel(tagsHtml(tags.name || 'Metadati', tags));
-                setSelected(polygon);
-            });
-            if (layers[type]) polygon.addTo(layers[type]);
-            else polygon.addTo(layers.other);
-        }
-
-        function createSignFeature(el) {
-            const tags = el.tags || {};
-            const type = getAreaType(tags);
-            // Nodi: cartelli (man_made=sign) oppure aree mappate come punto.
-            if (el.type !== 'node' || !el.lat || !el.lon || type === 'other') return;
-            const isSign = tags.man_made === 'sign';
-
-            const style = config[type] || { color: '#64748b', label: 'Sign' };
-            const marker = L.marker([el.lat, el.lon], {
-                icon: L.divIcon({
-                    className: 'cpa-sign',
-                    html: `<span class="ring" style="--c:${style.color}"></span><span class="dot" style="--c:${style.color}"></span>`,
-                    iconSize: [20, 20],
-                    popupAnchor: [0, -10]
-                })
-            });
-
-            const name = isSign
-                ? getFeatureName(tags, 'Cartello emergenza', 'Emergency sign')
-                : getFeatureName(tags, tags.ref ? `Area ${tags.ref}` : 'Area (punto)', tags.ref ? `Area ${tags.ref}` : 'Area (point)');
-            const kicker = isSign ? `${style.label} · ${currentLang === 'it' ? 'Cartello' : 'Sign'}` : style.label;
-            marker.bindPopup(popupHtml(style.color, kicker, name, tags, `https://www.openstreetmap.org/node/${el.id}`));
-            marker.on('click', () => {
-                showInfoPanel(tagsHtml(name, tags));
-                setSelected(null);
-            });
-
-            marker.addTo(layers[type]);
-        }
-
-
-        function setRefreshSpinning(isSpinning) {
-            const refreshIcon = document.getElementById('refresh-icon');
-            if (!refreshIcon) return;
-            refreshIcon.classList.toggle('refresh-icon-spin', isSpinning);
-        }
-
-        async function fetchData(forceRefresh = false) {
-            const isManualRefresh = forceRefresh;
-            const bounds = map.getBounds();
-            const bbox = `${bounds.getSouth()},${bounds.getWest()},${bounds.getNorth()},${bounds.getEast()}`;
-            const cacheKey = getCacheKeyFromBounds(bounds);
-            const cachedData = overpassCache.get(cacheKey);
-
-            if (forceRefresh) {
-                overpassCache.clear();
-                loadedElementIds.clear();
-                Object.values(layers).forEach(l => l.clearLayers());
-                setSelected(null);
-                updateCounts();
-            }
-
-            if (!forceRefresh && cachedData) {
-                renderData(cachedData);
+            if (/^(trans rights|diritti trans)$/i.test(input)) {
+                document.querySelector('.title-sign').classList.toggle('alt');
+                setStatus(lang.alt);
                 return;
             }
-
-            const query = `[out:json][timeout:30];
-                (
-                  way["emergency:waiting_area"="yes"](${bbox});
-                  way["emergency:camp_area"="yes"](${bbox});
-                  way["emergency:staging_area"="rescue"](${bbox});
-                  way["emergency:logistic_entry"="rescue"](${bbox});
-                  node["emergency:waiting_area"="yes"](${bbox});
-                  node["emergency:camp_area"="yes"](${bbox});
-                  node["emergency:staging_area"="rescue"](${bbox});
-                  node["emergency:logistic_entry"="rescue"](${bbox});
-                );
-                out geom qt;`;
-            const loader = document.getElementById('loader');
-            if (isManualRefresh) {
-                updateLoaderText(translations.loading);
-                showEl(loader);
-                setRefreshSpinning(true);
-            }
-
-            if (activeOverpassController) {
-                activeOverpassController.abort();
-            }
-
-            activeOverpassController = new AbortController();
-
-            const maxRetries = 2;
+            searchAbortController?.abort();
+            const { signal } = searchAbortController = new AbortController();
+            setStatus(lang.searching);
             try {
-                let data = null;
-
-                for (let attempt = 1; attempt <= maxRetries; attempt++) {
-                    try {
-                        if (attempt > 1) {
-                            updateLoaderText(`${translations.loading} (${attempt}/${maxRetries})`);
-                        }
-                        data = await fetchOverpassWithFallback(query, activeOverpassController.signal);
-                        break;
-                    } catch (error) {
-                        if (error.name === 'AbortError') throw error;
-                        if (attempt === maxRetries) throw error;
-                        await sleep(800 * attempt);
-                    }
-                }
-
-                if (data) {
-                    overpassCache.set(cacheKey, data);
-                    renderData(data);
-                    const total = Object.values(layers).reduce((n, l) => n + l.getLayers().length, 0);
-                    if (isManualRefresh && total === 0) showToast(translations.no_data);
-                }
-            } catch (error) {
-                if (error.name !== 'AbortError') {
-                    console.error(error);
-                    showToast(translations.load_error);
-                }
-            }
-            finally {
-                if (isManualRefresh) {
-                    setRefreshSpinning(false);
-                    updateLoaderText(translations.loading);
-                    hideEl(loader);
+                const countryHint = parseCountryHint(input);
+                const query = input.replace(/(?:,|\s)[a-zA-Z]{2}$/, '').trim();
+                const isPostalSearch = isLikelyCAP(query);
+                const nominatim = async (field) => {
+                    const params = new URLSearchParams({ format: 'jsonv2', addressdetails: '1', limit: '10', [field]: query });
+                    if (countryHint) params.set('countrycodes', countryHint);
+                    const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'Accept-Language': langCode }, signal });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                };
+                let results = await nominatim(isPostalSearch ? 'postalcode' : 'q');
+                if (!results.length && isPostalSearch) results = await nominatim('q');
+                const best = pickBestResult(results, query, getSearchCenter(), isPostalSearch);
+                if (best) map.flyTo([best.lat, best.lon], 14, { duration: 1.2, animate: !reduceMotion });
+                else setStatus(lang.notFound);
+            } catch (e) {
+                if (e.name !== 'AbortError') {
+                    console.error(e);
+                    setStatus(lang.searchError);
                 }
             }
         }
 
-        function renderData(data) {
-            if (!data || !Array.isArray(data.elements)) return;
-            const features = data.elements.filter(el => el.type === 'way' && el.tags && getAreaType(el.tags) !== 'other');
-            const signs = data.elements.filter(el => el.type === 'node' && el.tags && getAreaType(el.tags) !== 'other');
-
-            if (features.length === 0) {
-                console.log(translations.no_data);
-            } else {
-                features.forEach(f => {
-                    const uniqueId = `${f.type}:${f.id}`;
-                    if (loadedElementIds.has(uniqueId)) return;
-                    loadedElementIds.add(uniqueId);
-                    createFeature(f);
-                });
-            }
-
-            signs.forEach(s => {
-                const uniqueId = `${s.type}:${s.id}`;
-                if (loadedElementIds.has(uniqueId)) return;
-                loadedElementIds.add(uniqueId);
-                createSignFeature(s);
-            });
-
-            updateCounts();
-        }
-
-        document.querySelectorAll('.filter-check').forEach(check => {
-            check.addEventListener('change', (e) => {
-                const type = e.target.value;
-                if (e.target.checked) map.addLayer(layers[type]);
-                else map.removeLayer(layers[type]);
-            });
-        });
-
-        let userMarker = null;
-        map.on('locationfound', (e) => {
-            document.getElementById('locate-btn').classList.remove('is-locating');
-            if (!userMarker) {
-                userMarker = L.marker(e.latlng, {
-                    interactive: false,
-                    zIndexOffset: 1000,
-                    icon: L.divIcon({ className: 'user-loc', html: '<span class="ring"></span><span class="dot"></span>', iconSize: [22, 22] })
-                }).addTo(map);
-            } else {
-                userMarker.setLatLng(e.latlng);
-            }
-            // Prima veniva passato l'evento come forceRefresh (truthy): svuotava la cache e mostrava il loader.
-            fetchData();
-        });
-        map.on('locationerror', () => {
-            document.getElementById('locate-btn').classList.remove('is-locating');
-            console.log("Geolocalizzazione fallita. Fallback.");
-            fetchData();
-        });
-
-        map.on('popupclose', () => {
-            if (!isOpen(document.getElementById('info-box'))) setSelected(null);
-        });
-
-        let fetchDebounce = null;
-        map.on('moveend', () => {
-            if (fetchDebounce) clearTimeout(fetchDebounce);
-            fetchDebounce = setTimeout(() => fetchData(), 450);
-        });
-
-        window.onload = () => {
-            locateUser();
-            setTimeout(() => {
-                if (layers.waiting.getLayers().length === 0) fetchData();
-            }, 3000);
+        document.getElementById('search-form').onsubmit = (e) => {
+            e.preventDefault();
+            performSearch();
         };
+
+        const gpsBtn = document.getElementById('gps-btn');
+        let locMarker = null;
+        function locate() {
+            gpsBtn.disabled = true;
+            map.locate({ timeout: 8000 });
+        }
+        let firstLocate = true;
+        gpsBtn.onclick = () => {
+            firstLocate = false;
+            setStatus(lang.locating);
+            locate();
+        };
+
+        map.on('locationfound', (e) => {
+            gpsBtn.disabled = false;
+            map.flyTo(e.latlng, Math.max(map.getZoom(), 15), { duration: 1.2, animate: !reduceMotion });
+            if (locMarker) locMarker.setLatLng(e.latlng);
+            else locMarker = L.marker(e.latlng, {
+                icon: L.divIcon({ className: 'loc-marker', html: '', iconSize: [18, 18] }),
+                interactive: false,
+                keyboard: false
+            }).addTo(map);
+        });
+
+        map.on('locationerror', () => {
+            gpsBtn.disabled = false;
+            // All'apertura la posizione è un di più: niente errore se non c'è
+            if (!firstLocate) setStatus(lang.locationError);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && narrowScreen.matches) details.open = false;
+        });
+
+        const themeToggle = document.getElementById('theme-toggle');
+        const applyTheme = () => document.body.classList.toggle('dark-theme', themeToggle.checked);
+        themeToggle.checked = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        themeToggle.onchange = applyTheme;
+        applyTheme();
+
+        function applyLang() {
+            document.documentElement.lang = langCode;
+            document.title = lang.title;
+            const text = (key) => key.split('.').reduce((obj, k) => obj[k], lang);
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = text(el.dataset.i18n); });
+            const label = (el, value) => { el.title = value; el.setAttribute('aria-label', value); };
+            document.querySelectorAll('[data-i18n-label]').forEach(el => label(el, text(el.dataset.i18nLabel)));
+            label(document.querySelector('.leaflet-control-zoom-in'), lang.zoomInLabel);
+            label(document.querySelector('.leaflet-control-zoom-out'), lang.zoomOutLabel);
+            searchBox.placeholder = lang.searchPlaceholder;
+            searchBox.title = lang.searchHint;
+            searchBox.setAttribute('aria-label', lang.searchPlaceholder);
+        }
+
+        const langSelect = document.getElementById('lang-select');
+        langSelect.value = langCode;
+        langSelect.onchange = () => {
+            langCode = langSelect.value;
+            lang = LANGS[langCode];
+            try { localStorage.setItem(LANG_STORAGE_KEY, langCode); } catch (e) { /* storage non disponibile */ }
+            applyLang();
+            map.closePopup();
+            loadData(); // riscrive lo stato e i nomi sulla mappa
+        };
+        applyLang();
+        loadData();
+        locate();
     </script>
 </body>
 </html>
