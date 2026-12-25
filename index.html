@@ -885,7 +885,7 @@
 
         const signMode = () => SIGN_ZOOMS.filter(zoom => map.getZoom() >= zoom).length;
 
-        const openPopup = (latlng, el, types) => L.popup({ minWidth: 240, maxWidth: 290, autoPanPadding: [20, 20] }).setLatLng(latlng).setContent(popupContent(el, types)).openOn(map);
+        const openPopup = (latlng, el, types) => L.popup({ minWidth: 200, maxWidth: Math.min(290, map.getSize().x - 75), autoPanPadding: [20, 20] }).setLatLng(latlng).setContent(popupContent(el, types)).openOn(map);
 
         function drawElement(el, types) {
             const main = types[0];
