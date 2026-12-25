@@ -23,13 +23,13 @@ I Comuni pubblicano le aree di emergenza nei piani di protezione civile, spesso 
 | Giallo, camion e soccorritori | Area di ammassamento dei soccorsi | `emergency:staging_area=rescue` |
 | Giallo, camion con freccia | Accesso logistico per i soccorsi | `emergency:logistic_entry=rescue` |
 
-Da zoom 14 compaiono anche soccorso sanitario (blu), antincendio (rosso), sicurezza in acqua (azzurro), squadre di soccorso (arancione) e altro (grigio): sono i tag della pagina wiki [Emergency facilities and amenities](https://wiki.openstreetmap.org/wiki/Emergency_facilities_and_amenities).
+Da zoom 14 compaiono anche soccorso sanitario (blu), antincendio (rosso), sicurezza in acqua (azzurro), squadre di soccorso (arancione), forze dell'ordine (blu scuro) e altro (grigio). I tag sono quelli della pagina wiki [Emergency facilities and amenities](https://wiki.openstreetmap.org/wiki/Emergency_facilities_and_amenities), più `amenity=police`.
 
 I cartelli sono disegnati apposta per questa mappa: non sono quelli ufficiali.
 
 ## Trovare il più vicino e capire i simboli
 
-- **Più vicino a me**: scegli che cosa cerchi, per esempio un defibrillatore, e la mappa apre il più vicino ed elenca fino a cinque risultati entro 50 km. Le distanze sono in linea d'aria. Senza la tua posizione parte dal centro della mappa.
+- **Più vicino a me**: scegli che cosa cerchi, per esempio un defibrillatore, e la mappa apre il più vicino ed elenca fino a cinque risultati entro 50 km. Le distanze sono in linea d'aria. Il cartello di un'area compare solo se lì vicino l'area non è mappata. Senza la tua posizione parte dal centro della mappa.
 - **Guida ai simboli**: ogni tipo ha una scheda con a cosa serve, cosa sapere, una foto dalla wiki OSM e i tag per mapparlo. Si apre dalla legenda o da "Scopri di più" sulla mappa.
 
 ## Aggiungere le aree del tuo Comune

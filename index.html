@@ -330,6 +330,7 @@
                 stale: "Dati salvati il {date}, OpenStreetMap non risponde",
                 serverBusy: "OpenStreetMap non risponde, riprovo tra 15 secondi",
                 signpost: "Cartello",
+                signCount: "cartelli: {n}",
                 wiki: "Pagina wiki del tag",
                 oldTag: "{old} è un tag superato: oggi si usa {new}.",
                 erYes: "Ha il pronto soccorso.",
@@ -351,7 +352,7 @@
                     medical: "Soccorso sanitario",
                     fire: "Antincendio",
                     water: "Sicurezza in acqua",
-                    rescue: "Squadre di soccorso",
+                    rescue: "Soccorsi e forze dell'ordine",
                     other: "Altro"
                 },
                 types: {
@@ -391,6 +392,7 @@
                     mountain: ["Soccorso alpino", "Base delle squadre che cercano e soccorrono le persone in montagna.", "In montagna chiama il numero di emergenza e dai la tua posizione, meglio se con le coordinate."],
                     waterrescue: ["Soccorso in acqua", "Base di chi soccorre in mare, nei laghi o nei fiumi, di solito con barche.", "In Italia per un'emergenza in mare chiama il 1530, la Guardia Costiera."],
                     rescuestation: ["Stazione di soccorso", "Sede di un servizio di soccorso diverso dai vigili del fuoco.", "È un tag generico: se sai che soccorso è, usa quello specifico, per esempio alpino o in acqua."],
+                    police: ["Forze dell'ordine", "Sede di carabinieri, polizia, polizia locale o altri corpi.", "In un'emergenza chiama il numero di emergenza invece di andarci: la sede può essere chiusa, soprattutto di notte."],
                     access: ["Punto di soccorso numerato", "Se chiedi aiuto, comunica il numero scritto sul cartello: i soccorsi sapranno dove sei.", "Si trova spesso nei boschi e lungo i sentieri. Durante un'escursione ricordati l'ultimo che hai visto."],
                     kit: ["Cassetta di primo soccorso", "Bende, disinfettante e altro materiale per piccole ferite.", "Indossa i guanti prima di toccare una ferita. Se sanguina molto, premi forte e chiama i soccorsi."],
                     stretcher: ["Cassa con barella", "Barella e materiale di primo soccorso in montagna o in zone isolate.", "Se la persona può avere una lesione alla schiena non spostarla, a meno che non sia in pericolo lì."],
@@ -449,6 +451,7 @@
                 stale: "Data saved on {date}, OpenStreetMap is not responding",
                 serverBusy: "OpenStreetMap is not responding, retrying in 15 seconds",
                 signpost: "Sign",
+                signCount: "signs: {n}",
                 wiki: "Wiki page for this tag",
                 oldTag: "{old} is an outdated tag: use {new} instead.",
                 erYes: "Has an emergency department.",
@@ -470,7 +473,7 @@
                     medical: "Medical",
                     fire: "Firefighting",
                     water: "Water safety",
-                    rescue: "Rescue teams",
+                    rescue: "Rescue teams and police",
                     other: "Other"
                 },
                 types: {
@@ -510,6 +513,7 @@
                     mountain: ["Mountain rescue", "Base for the teams that search for and rescue people in the mountains.", "In the mountains call the emergency number and give your position, ideally as coordinates."],
                     waterrescue: ["Water rescue", "Base for rescuers at sea, on lakes or on rivers, usually with boats.", "In Italy call 1530, the Coast Guard, for an emergency at sea."],
                     rescuestation: ["Rescue station", "Base for a rescue service other than the fire service.", "This is a generic tag: if you know which service it is, use the specific one, such as mountain or water rescue."],
+                    police: ["Police", "Station of the national, local or military police.", "In an emergency call the emergency number instead of going there: the station may be closed, especially at night."],
                     access: ["Emergency access point", "If you call for help, give the number on the sign: rescuers will know where you are.", "Often found in forests and along trails. On a hike, remember the last one you passed."],
                     kit: ["First aid kit", "Bandages, disinfectant and other supplies for small wounds.", "Put on gloves before touching a wound. If it bleeds heavily, press hard and call for help."],
                     stretcher: ["Rescue box", "Stretcher and first aid supplies in the mountains or remote areas.", "If the person may have a back injury do not move them, unless they are in danger where they are."],
@@ -534,7 +538,7 @@
         // Proposal:Civil Protection Areas. Ogni riga: tipo, gruppo, colore, tag attuale,
         // altri tag con lo stesso senso, tag superati. "station" = cartello intero anche da
         // lontano: sono luoghi, non attrezzature.
-        const GREEN = '#00804a', TEAL = '#00797c', PURPLE = '#7d3fa8', YELLOW = '#ffc61a', BLUE = '#1f56b5', RED = '#cf1f2b', CYAN = '#007fb5', ORANGE = '#d1500a', GREY = '#4d5862';
+        const GREEN = '#00804a', TEAL = '#00797c', PURPLE = '#7d3fa8', YELLOW = '#ffc61a', BLUE = '#1f56b5', RED = '#cf1f2b', CYAN = '#007fb5', ORANGE = '#d1500a', NAVY = '#1f2a5a', GREY = '#4d5862';
         const TYPES = [
             { id: 'waiting', group: 'areas', color: GREEN, tag: 'emergency:waiting_area=yes', keys: 'name ref operator' },
             { id: 'assembly', group: 'areas', color: GREEN, tag: 'emergency=assembly_point', keys: 'name ref operator' },
@@ -572,6 +576,7 @@
             { id: 'mountain', group: 'rescue', color: ORANGE, tag: 'emergency=mountain_rescue', station: true, keys: 'name operator phone' },
             { id: 'waterrescue', group: 'rescue', color: ORANGE, tag: 'emergency=water_rescue', station: true, old: ['emergency=lifeboat_station', 'emergency=marine_rescue', 'amenity=lifeboat_station'], keys: 'name operator phone' },
             { id: 'rescuestation', group: 'rescue', color: ORANGE, tag: 'amenity=rescue_station', station: true, keys: 'name operator' },
+            { id: 'police', group: 'rescue', color: NAVY, tag: 'amenity=police', station: true, keys: 'name operator opening_hours phone' },
             { id: 'access', group: 'other', color: GREY, tag: 'emergency=access_point', also: ['highway=emergency_access_point'], keys: 'ref operator emergency_telephone_code' },
             { id: 'phone', group: 'other', color: GREY, tag: 'emergency=phone', keys: 'ref operator' },
             { id: 'kit', group: 'other', color: GREY, tag: 'emergency=first_aid_kit', keys: 'access indoor' },
@@ -602,7 +607,7 @@
 
         // Pittogrammi disegnati da zero in un riquadro 64x64. Il colore del cartello dice
         // a cosa serve: verde dove andare, viola dove dormire, giallo per i soccorritori,
-        // rosso antincendio, blu sanitario, azzurro acqua, arancione squadre di soccorso.
+        // rosso antincendio, blu sanitario, azzurro acqua, arancione squadre di soccorso, blu scuro forze dell'ordine.
         // class="cut" ritaglia nel colore di fondo, class="line" è solo contorno.
         const place = (x, y, scale, inner) => `<g transform="translate(${x} ${y}) scale(${scale})">${inner}</g>`;
         const PERSON = '<circle cy="-15" r="4.6"/><path d="M-4.5-9h9a3 3 0 0 1 3 3V5H4.4v14H.8V7h-1.6v12h-3.6V5h-3.1V-6a3 3 0 0 1 3-3z"/>';
@@ -660,6 +665,7 @@
             mountain: '<path d="M4 53L25 15l10 17 5-7 20 28z"/><path class="cut" d="M25 21l5.5 10-3.5 3-3-3-3.5 3-1.5-2z"/>' + place(49, 15, 0.85, CROSS),
             waterrescue: '<path d="M9 31h46l-7 11H16zM22 21h17l5 8H22z"/>' + place(30, 13, 0.6, CROSS) + WAVES,
             rescuestation: HOUSE + '<g class="cut">' + place(32, 38, 1.1, CROSS) + '</g>',
+            police: '<path d="M32 5q10 7 22 7v18q0 19-22 29Q10 49 10 30V12q12 0 22-7z"/><path class="cut" d="M32 17l4 9.6 10.3.8-7.9 6.7 2.5 10.1L32 38.7l-8.9 5.5 2.5-10.1-7.9-6.7 10.3-.8z"/>',
 
             access: '<path d="M32 6a19 19 0 0 0-19 19c0 13 19 33 19 33s19-20 19-33A19 19 0 0 0 32 6z"/><g class="cut">' + place(32, 25, 1.1, CROSS) + '</g>',
             stretcher: '<circle cx="15" cy="24" r="5.5"/><path d="M22 21h25q8 0 8 9H22z"/><path d="M6 33h52v4H6z"/><path class="line" d="M17 37l28 14M45 37L17 51"/>',
@@ -752,6 +758,11 @@
             const at = el.center || el;
             return { ...el, at, km: distanceKm(lat, lon, at.lat, at.lon) };
         }).sort((a, b) => a.km - b.km).slice(0, max);
+        // Il cartello serve solo dove l'area non è mappata: entro 300 m da un'area dello stesso tipo è un doppione
+        const withoutDuplicateSigns = (elements) => {
+            const areas = elements.filter(el => !isSignpost(el)).map(el => el.center || el);
+            return elements.filter(el => !isSignpost(el) || !areas.some(at => distanceKm(el.lat, el.lon, at.lat, at.lon) < 0.3));
+        };
         const formatKm = (km, locale) => km < 0.995 ? `${Math.round(km * 100) * 10} m` : `${km.toLocaleString(locale, { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
 
         const INFO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg>';
@@ -761,7 +772,7 @@
             <div class="group" data-group="${group}">
                 <details ${group === 'areas' ? 'open' : ''}>
                     <summary><span data-i18n="groups.${group}"></span><span class="count"></span></summary>
-                    <ul>${TYPES.filter(type => type.group === group).map(type => `<li><label>${sign(type)}<span class="name" data-i18n="types.${type.id}.0"></span><span class="count" data-count="${type.id}"></span><input type="checkbox" value="${type.id}" checked></label><button type="button" class="info" data-guide="${type.id}" data-i18n-label="more">${INFO_ICON}</button></li>`).join('')}</ul>
+                    <ul>${TYPES.filter(type => type.group === group).map(type => `<li><label>${sign(type)}<span class="name" data-i18n="types.${type.id}.0"></span><span class="count" data-signs="${type.id}"></span><span class="count" data-count="${type.id}"></span><input type="checkbox" value="${type.id}" checked></label><button type="button" class="info" data-guide="${type.id}" data-i18n-label="more">${INFO_ICON}</button></li>`).join('')}</ul>
                 </details>
                 <input type="checkbox" class="all" data-i18n-label="showAll" checked>
             </div>`).join('');
@@ -844,10 +855,11 @@
 
         // Zone già scaricate, dalla più recente. Restano nel browser: la mappa si apre
         // anche se la rete o i server non rispondono.
-        const CACHE_STORAGE_KEY = 'cpaCache_v1';
+        const CACHE_STORAGE_KEY = 'cpaCache_v2';
         const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
         const MAX_CACHE_ENTRIES = 12;
         let cache = [];
+        try { localStorage.removeItem('cpaCache_v1'); } catch (e) { /* storage non disponibile */ }
         try { cache = JSON.parse(localStorage.getItem(CACHE_STORAGE_KEY)) || []; } catch (e) { /* storage non disponibile */ }
 
         // Riquadri [sud, ovest, nord, est]
@@ -927,20 +939,28 @@
             : L.latLngBounds([el.bounds.minlat, el.bounds.minlon], [el.bounds.maxlat, el.bounds.maxlon]);
 
         // Conta quello che c'è nel riquadro visibile, non tutto quello scaricato
-        let inView = { areas: 0, other: 0 };
+        let inView = { areas: 0, signs: 0, other: 0 };
         function updateCounts() {
             const view = map.getBounds();
             const counts = {};
+            const signs = {};
             const totals = {};
-            inView = { areas: 0, other: 0 };
+            inView = { areas: 0, signs: 0, other: 0 };
             shown?.elements.forEach(el => {
                 if (!view.intersects(elementBounds(el))) return;
+                // I cartelli delle aree si contano a parte
+                if (isSignpost(el) && el.types[0].group === 'areas') {
+                    el.types.forEach(type => { signs[type.id] = (signs[type.id] || 0) + 1; });
+                    inView.signs++;
+                    return;
+                }
                 el.types.forEach(type => { counts[type.id] = (counts[type.id] || 0) + 1; });
                 new Set(el.types.map(type => type.group)).forEach(group => { totals[group] = (totals[group] || 0) + 1; });
                 inView[el.types[0].group === 'areas' ? 'areas' : 'other']++;
             });
             const full = shown?.full;
             document.querySelectorAll('[data-count]').forEach(span => { span.textContent = counts[span.dataset.count] || ''; });
+            document.querySelectorAll('[data-signs]').forEach(span => { const n = signs[span.dataset.signs]; span.textContent = n ? lang.signCount.replace('{n}', n) : ''; });
             document.querySelectorAll('.group').forEach(group => {
                 group.querySelector('summary .count').textContent = shown && (full || group.dataset.group === 'areas') ? totals[group.dataset.group] || 0 : '';
             });
@@ -951,7 +971,7 @@
                 shown = { ...entry, elements: entry.elements.filter(el => el.tags).map(el => ({ ...el, types: typesOf(el.tags) })).filter(el => el.types.length) };
             }
             render();
-            setStatus((entry.full ? lang.found : lang.foundAreas).replace('{a}', inView.areas).replace('{n}', inView.other));
+            setStatus((entry.full ? lang.found : lang.foundAreas).replace('{a}', inView.areas + (inView.signs ? ` (${lang.signCount.replace('{n}', inView.signs)})` : '')).replace('{n}', inView.other));
         }
 
         let pending = null;
@@ -1205,7 +1225,8 @@
                 for (const km of NEAREST_RADII_KM) {
                     const query = buildQuery([type], null, `(around:${km * 1000},${lat.toFixed(5)},${lng.toFixed(5)})`);
                     // Un vuoto va confermato solo all'ultimo giro: prima basta allargare
-                    nearestResults = nearest(await fetchOverpass(query, new AbortController().signal, km === NEAREST_RADII_KM.at(-1)), lat, lng);
+                    const found = await fetchOverpass(query, new AbortController().signal, km === NEAREST_RADII_KM.at(-1));
+                    nearestResults = nearest(type.group === 'areas' ? withoutDuplicateSigns(found) : found, lat, lng);
                     if (nearestResults.length) break;
                 }
                 showNearest(nearestResults.length ? (position ? lang.nearestFound : lang.nearestFromCenter) : lang.nearestNone.replace('{km}', NEAREST_RADII_KM.at(-1)), type);
