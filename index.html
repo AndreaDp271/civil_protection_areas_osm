@@ -330,6 +330,7 @@
                 stale: "Dati salvati il {date}, OpenStreetMap non risponde",
                 serverBusy: "OpenStreetMap non risponde, riprovo tra 15 secondi",
                 signpost: "Cartello",
+                signpostNote: "Questo punto è il cartello, non l'area. L'area di solito è lì accanto.",
                 signCount: "cartelli: {n}",
                 wiki: "Pagina wiki del tag",
                 oldTag: "{old} è un tag superato: oggi si usa {new}.",
@@ -451,6 +452,7 @@
                 stale: "Data saved on {date}, OpenStreetMap is not responding",
                 serverBusy: "OpenStreetMap is not responding, retrying in 15 seconds",
                 signpost: "Sign",
+                signpostNote: "This point is the sign, not the area. The area is usually right next to it.",
                 signCount: "signs: {n}",
                 wiki: "Wiki page for this tag",
                 oldTag: "{old} is an outdated tag: use {new} instead.",
@@ -717,11 +719,12 @@
         function popupContent(el, types) {
             const t = el.tags;
             const names = types.map(type => lang.types[type.id][0]);
+            const post = isSignpost(el);
             const title = t.name || (t.ref ? `${names[0]} ${t.ref}` : '');
-            const roles = types.map((type, i) => `<div class="role">${sign(type)}<div><b>${names[i]}</b>${isSignpost(el) ? ` (${lang.signpost.toLowerCase()})` : ''}
-                <p class="note">${lang.types[type.id][1]} <button type="button" class="link" data-guide="${type.id}">${lang.more}</button></p></div></div>`).join('');
+            const roles = types.map((type, i) => `<div class="role">${sign(type, '', post)}<div><b>${post ? `${lang.signpost}: ` : ''}${names[i]}</b>
+                <p class="note">${post && type.group === 'areas' ? lang.signpostNote : lang.types[type.id][1]} <button type="button" class="link" data-guide="${type.id}">${lang.more}</button></p></div></div>`).join('');
             const rows = Object.keys(t).sort().map(k => `<tr><th>${escapeHtml(k).replaceAll(':', ':<wbr>')}</th><td>${escapeHtml(t[k])}</td></tr>`).join('');
-            return `${title && `<h2>${escapeHtml(title)}</h2>`}${roles}
+            return `${title && `<h2>${post ? `${lang.signpost}: ` : ''}${escapeHtml(title)}</h2>`}${roles}
                 ${facts(t, types).map(line => `<p>${line}</p>`).join('')}
                 ${oldTags(t, types).map(line => `<p class="note advice">${line}</p>`).join('')}
                 <div class="popup-tags"><table>${rows}</table></div>

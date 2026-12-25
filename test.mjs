@@ -58,6 +58,12 @@ assert.deepEqual([0.111, 0.996, 3.44, 23.6].map(km => formatKm(km, 'it')), ['110
 assert.equal(buildQuery([TYPES.find(type => type.id === 'aed')], null, '(around:2000,1,2)'),
     '[out:json][timeout:25];(nwr["emergency"~"(^|; *)(defibrillator)( *;|$)"](around:2000,1,2););out center;');
 
+// Il popup dice se il punto è il cartello o l'area
+const waiting = { 'emergency:waiting_area': 'yes', ref: 'A' };
+const popupOf = tags => popupContent({ type: 'node', id: 1, tags }, typesOf(tags));
+assert.ok(popupOf({ ...waiting, man_made: 'sign' }).includes(LANGS.it.signpostNote) && popupOf({ ...waiting, man_made: 'sign' }).includes('Cartello: Area di attesa A'));
+assert.ok(!popupOf(waiting).includes('Cartello'));
+
 // I tag sono dati esterni: mai HTML vivo nel popup
 const evil = { emergency: 'assembly_point', name: '<img src=x onerror=1>', '<b>k</b>': '"><script>' };
 assert.doesNotMatch(popupContent({ type: 'node', id: 1, tags: evil }, typesOf(evil)), /<img|<script|<b>k/);
